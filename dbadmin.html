@@ -1369,12 +1369,33 @@ select:focus { outline: none; border-color: var(--accent); }
 
 /* Journal du site (plan des logs du 4 novembre 2026) : fenêtre « Voir les logs », liste des fichiers du dossier
    MEDIA System/Log et texte en lecture seule. */
-#btn-logs[hidden], #btn-facturation[hidden] { display: none; }
+#btn-logs[hidden], #btn-facturation[hidden], #btn-bd[hidden] { display: none; }
 .modal-backdrop.logs-ouvert .modal-box { max-width: 1200px; }
 .logs-barre { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 12px; }
 .logs-barre label { color: var(--text-dim); }
 .logs-barre select { min-width: 220px; }
 .logs-etat { color: var(--text-dim); font-size: 0.85rem; }
+
+/* Gestion de la BD : jauges Wix et Supabase, collections à sauvegarder (plan du 30 novembre 2026). */
+.bd-jauges { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.bd-jauge { background: var(--tbl-paper-2); border: 1px solid var(--tbl-line); border-radius: var(--tbl-radius, 14px); padding: 12px 14px; }
+.bd-jauge h3 { margin: 0 0 6px; font-size: 0.95rem; }
+.bd-jauge .bd-chiffres { color: var(--tbl-muted); font-size: 0.85rem; margin-top: 6px; }
+.bd-piste { height: 12px; border-radius: 6px; background: var(--tbl-line); overflow: hidden; }
+.bd-piste > span { display: block; height: 100%; background: var(--tbl-ok); }
+.bd-piste.orange > span { background: var(--tbl-orange); }
+.bd-piste.rouge > span { background: var(--tbl-accent); }
+.bd-barre { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 10px; }
+.bd-barre label { color: var(--tbl-muted); font-size: 0.88rem; display: inline-flex; align-items: center; gap: 6px; }
+.bd-etat { color: var(--tbl-muted); font-size: 0.88rem; min-height: 1.3em; }
+.bd-etat.mal { color: var(--rouge-texte, #ff8a8f); }
+.bd-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-bottom: 14px; }
+.bd-table th, .bd-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--tbl-line); vertical-align: middle; }
+.bd-table td.nb, .bd-table th.nb { text-align: right; white-space: nowrap; }
+.bd-table .bd-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.bd-table .btn { padding: 4px 9px; font-size: 0.82rem; }
+.bd-section { margin: 14px 0 6px; font-size: 1rem; }
+.bd-table-wrap { overflow-x: auto; }
 .logs-texte {
   width: 100%;
   height: 60vh;
@@ -1711,6 +1732,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <button class="tabs-actualiser" type="button" id="btn-approbations" title="Demandes des auteurs qui attendent une action de l’équipe TBL" hidden>&#9989; Approbations <span class="com-pastille" id="nb-approbations" hidden>0</span></button>
   <button class="tabs-actualiser" type="button" id="btn-facturation" title="Facturer un ou plusieurs services à un auteur" hidden>$ Facturation</button>
   <button class="tabs-actualiser" type="button" id="btn-logs" title="Consulter les fichiers log du site (MEDIA, System/Log)" hidden>&#128196; Voir les logs</button>
+  <button class="tabs-actualiser" type="button" id="btn-bd" title="Volume des collections Wix et des tables Supabase, sauvegarde vers Supabase" hidden>&#128451; Gestion de la BD</button>
 </header>
 
 <nav class="tabs" id="tabs" aria-label="Sections du tableau de bord">
@@ -1735,7 +1757,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=24893ba · 2026-11-28 11:00"></script>
+<script src="paiement-stripe.js?v=8cfcf21 · 2026-11-30 12:50"></script>
 <script>
 (function () {
   'use strict';
@@ -1791,6 +1813,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       if (etat.admin) comDemarrer(); // bouton « Commentaires » et son nombre de non-lus
       if (etat.admin) aprDemarrer(); // bouton « Approbations » et son nombre de nouvelles
       if (etat.admin) document.getElementById('btn-logs').hidden = false; // bouton « Voir les logs »
+      if (etat.admin) document.getElementById('btn-bd').hidden = false; // bouton « Gestion de la BD » (aucun calcul avant le clic)
       if (etat.admin) document.getElementById('btn-facturation').hidden = false; // bouton « Facturation »
       return;
     }
@@ -2640,6 +2663,177 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     });
   }
 
+  /* ===================== Gestion de la BD ===================== */
+  // Fenêtre ouverte par le bouton d'en-tête. Aucun calcul avant le clic : bdVolumes (Wix et Supabase en direct)
+  // s'exécute à l'ouverture, au bouton Actualiser et automatiquement à la fin de chaque traitement.
+  // Tout l'état de la gestion (liste, registre) est dans Supabase ; le traitement se fait par lots (curseur).
+
+  var bd = { jeton: 0, donnees: null, enCours: false, arret: false };
+  var BD_ETAPES = { numeroter: 'Numérotation', preparer: 'Table Supabase', copier: 'Copie', controler: 'Contrôle de la copie', supprimer: 'Suppression dans Wix' };
+
+  function bdNombre(n) { return n == null ? '?' : Number(n).toLocaleString('fr-CA'); }
+  function bdTaille(o) {
+    if (o == null) return '?';
+    return o < 1048576 ? Math.round(o / 1024) + ' Ko' : (o / 1048576).toFixed(1) + ' Mo';
+  }
+  function bdDate(iso) { return iso ? new Date(iso).toLocaleString('fr-CA', { dateStyle: 'short', timeStyle: 'short' }) : ''; }
+  function bdEtat(texte, mal) { var e = document.getElementById('bd-etat'); if (e) { e.textContent = texte || ''; e.classList.toggle('mal', !!mal); } }
+  function bdJauge(titre, utilise, limite, detail) {
+    var pct = limite ? Math.min(100, Math.round(utilise * 100 / limite)) : 0;
+    var classe = pct >= 90 ? 'rouge' : (pct >= 70 ? 'orange' : '');
+    return '<div class="bd-jauge"><h3>' + esc(titre) + ' : ' + pct + ' %</h3>' +
+      '<div class="bd-piste ' + classe + '" role="img" aria-label="' + esc(titre) + ' ' + pct + ' pour cent"><span style="width:' + pct + '%"></span></div>' +
+      '<div class="bd-chiffres">' + detail + '</div></div>';
+  }
+
+  function bdOuvrir() {
+    openModal('Gestion de la BD', '' +
+      '<div id="bd-jauges" class="bd-jauges"></div>' +
+      '<div class="bd-barre">' +
+        '<button class="btn" type="button" id="bd-actualiser">&#8635; Actualiser</button>' +
+        '<label><input type="checkbox" id="bd-essai"> Mode essai (compte sans rien écrire)</label>' +
+        '<button class="btn" type="button" id="bd-arreter" hidden>Arrêter</button>' +
+        '<span class="bd-etat" id="bd-etat" role="status" aria-live="polite"></span>' +
+      '</div>' +
+      '<div id="bd-contenu"></div>');
+    ensureModal().classList.add('logs-ouvert');
+    document.getElementById('bd-actualiser').addEventListener('click', bdActualiser);
+    document.getElementById('bd-arreter').addEventListener('click', function () { bd.arret = true; bdEtat('Arrêt demandé, fin du lot en cours…'); });
+    document.getElementById('bd-contenu').addEventListener('click', bdClic);
+    document.getElementById('bd-contenu').addEventListener('change', bdChangement);
+    bdActualiser();
+  }
+
+  function bdActualiser() {
+    var jeton = ++bd.jeton;
+    var bouton = document.getElementById('bd-actualiser');
+    if (bouton) bouton.disabled = true;
+    if (!bd.enCours) bdEtat('Calcul des volumes Wix et Supabase…');
+    return appeler('bdVolumes').then(function (v) {
+      if (jeton !== bd.jeton) return;
+      bd.donnees = v;
+      bdAfficher();
+      if (!bd.enCours) bdEtat('Calculé à ' + bdDate(v.calculeLe));
+    }).catch(function (e) {
+      if (jeton !== bd.jeton) return;
+      bdEtat('Le calcul a échoué : ' + e.message, true);
+    }).then(function () {
+      if (bouton && jeton === bd.jeton) bouton.disabled = false;
+    });
+  }
+
+  function bdAfficher() {
+    var v = bd.donnees;
+    var j = document.getElementById('bd-jauges');
+    var c = document.getElementById('bd-contenu');
+    if (!v || !j || !c) return;
+    j.innerHTML =
+      bdJauge('Wix', v.wix.total, v.wix.limite, bdNombre(v.wix.total) + ' éléments sur ' + bdNombre(v.wix.limite) + ' (forfait Business)') +
+      bdJauge('Supabase', v.spb.octets || 0, v.spb.limiteOctets, bdTaille(v.spb.octets) + ' sur ' + bdTaille(v.spb.limiteOctets) + ', ' + bdNombre(v.spb.lignes) + ' lignes');
+    var lignes = v.wix.collections.map(function (col) {
+      var n = esc(col.id);
+      var dernier = col.dernierTraitement;
+      var etat = dernier ? bdDate(dernier.traite_le) + (dernier.mode === 'essai' ? ' (essai)' : '') + (dernier.statut !== 'ok' ? ' : ' + esc(dernier.statut) : '') : '';
+      var actions;
+      if (!col.geree) {
+        actions = '<button class="btn" type="button" data-bd="ajouter" data-nom="' + n + '">Ajouter à la gestion</button>';
+      } else {
+        actions =
+          '<button class="btn" type="button" data-bd="sauver" data-nom="' + n + '">Sauvegarder</button>' +
+          '<button class="btn" type="button" data-bd="vider" data-nom="' + n + '">Sauvegarder et vider</button>' +
+          '<label title="Traitée automatiquement par n8n"><input type="checkbox" data-bd="actif" data-nom="' + n + '"' + (col.actif ? ' checked' : '') + '> auto</label>' +
+          '<label title="n8n peut retirer de Wix les éléments vérifiés"><input type="checkbox" data-bd="supauto" data-nom="' + n + '"' + (col.suppressionAuto ? ' checked' : '') + '> suppr. auto</label>' +
+          '<button class="btn" type="button" data-bd="retirer" data-nom="' + n + '">Retirer de la gestion</button>';
+      }
+      return '<tr><td>' + n + (col.geree ? ' <span class="badge">gérée</span>' : '') + '</td>' +
+        '<td class="nb">' + bdNombre(col.elements) + '</td>' +
+        '<td class="nb">' + (col.geree ? bdNombre(col.lignesSpb) : '') + '</td>' +
+        '<td>' + etat + '</td>' +
+        '<td><div class="bd-actions">' + actions + '</div></td></tr>';
+    }).join('');
+    var tables = v.spb.tables.map(function (t) {
+      return '<tr><td>' + esc(t.table) + (t.miroir ? ' <span class="badge">miroir</span>' : '') + '</td><td class="nb">' + bdNombre(t.lignes) + '</td></tr>';
+    }).join('');
+    c.innerHTML =
+      '<h3 class="bd-section">Collections Wix (' + v.wix.collections.length + ', sans les ' + v.wix.collectionsApps + ' collections des applications Wix)</h3>' +
+      '<div class="bd-table-wrap"><table class="bd-table"><thead><tr><th>Collection</th><th class="nb">Éléments Wix</th><th class="nb">Lignes Supabase</th><th>Dernier traitement</th><th>Actions</th></tr></thead><tbody>' + lignes + '</tbody></table></div>' +
+      '<h3 class="bd-section">Tables Supabase (schéma stats)</h3>' +
+      '<div class="bd-table-wrap"><table class="bd-table"><thead><tr><th>Table</th><th class="nb">Lignes</th></tr></thead><tbody>' + tables + '</tbody></table></div>';
+    bdBloquer(bd.enCours);
+  }
+
+  function bdBloquer(oui) {
+    var c = document.getElementById('bd-contenu');
+    if (c) Array.prototype.forEach.call(c.querySelectorAll('button, input'), function (el) { el.disabled = !!oui; });
+    var a = document.getElementById('bd-arreter');
+    if (a) a.hidden = !oui;
+  }
+
+  function bdClic(e) {
+    var b = e.target.closest('button[data-bd]');
+    if (!b || bd.enCours) return;
+    var nom = b.getAttribute('data-nom');
+    var action = b.getAttribute('data-bd');
+    if (action === 'ajouter') {
+      bdEtat('Ajout de ' + nom + '…');
+      appeler('bdAjouter', nom).then(function () { return bdActualiser(); }).catch(function (er) { bdEtat('Ajout impossible : ' + er.message, true); });
+    } else if (action === 'retirer') {
+      confirmer('Retirer de la gestion', nom + ' ne sera plus traitée. Rien n’est supprimé dans Wix ni dans Supabase.', 'Retirer', function () {
+        appeler('bdRetirer', nom).then(function () { return bdActualiser(); }).catch(function (er) { bdEtat('Retrait impossible : ' + er.message, true); });
+      });
+    } else if (action === 'sauver') {
+      bdLancer(nom, false);
+    } else if (action === 'vider') {
+      var essai = document.getElementById('bd-essai').checked;
+      if (essai) { bdLancer(nom, true); return; }
+      confirmer('Sauvegarder et vider ' + nom,
+        'Les éléments sont copiés dans Supabase puis contrôlés un à un. Seuls ceux dont la copie est identique sont supprimés de Wix, un à un. Cette suppression est définitive dans Wix.',
+        'Sauvegarder et vider', function () { bdLancer(nom, true); });
+    }
+  }
+
+  function bdChangement(e) {
+    var el = e.target;
+    var type = el.getAttribute('data-bd');
+    if (type !== 'actif' && type !== 'supauto') return;
+    var reglage = type === 'actif' ? { actif: el.checked } : { suppressionAuto: el.checked };
+    appeler('bdReglage', el.getAttribute('data-nom'), reglage).then(function () { bdEtat('Réglage enregistré.'); })
+      .catch(function (er) { el.checked = !el.checked; bdEtat('Réglage impossible : ' + er.message, true); });
+  }
+
+  // Boucle de traitement : un lot par appel jusqu'à « termine », puis recalcul automatique des volumes.
+  function bdLancer(nom, vider) {
+    var essai = document.getElementById('bd-essai').checked;
+    bd.enCours = true;
+    bd.arret = false;
+    bdBloquer(true);
+    var curseur = null;
+    var dernier = null;
+    function suite() {
+      if (bd.arret) return Promise.resolve({ arrete: true });
+      return appeler('bdTraiter', nom, { etape: 'tout', essai: essai, curseur: curseur, confirmer: vider }).then(function (r) {
+        dernier = r;
+        var c = r.compteurs || {};
+        bdEtat(nom + ' : ' + (BD_ETAPES[r.etape] || r.etape) + ' (copiés ' + bdNombre(c.copies || 0) + ', contrôlés ' + bdNombre(c.controles || 0) + ', supprimés ' + bdNombre(c.supprimes || 0) + ')' + (essai ? ' [essai]' : ''));
+        if (r.termine) return r;
+        curseur = r.curseur;
+        return suite();
+      });
+    }
+    suite().then(function (r) {
+      bd.enCours = false;
+      var c = (dernier && dernier.compteurs) || {};
+      var resume = r && r.arrete ? 'Arrêté par vous' : (dernier && dernier.ok ? 'Terminé' : 'Terminé avec avertissement');
+      var msg = nom + ' : ' + resume + '. Copiés ' + bdNombre(c.copies || 0) + ', contrôlés ' + bdNombre(c.controles || 0) + ', écarts ' + bdNombre(c.ecarts || 0) + ', supprimés ' + bdNombre(c.supprimes || 0) + ', restés dans Wix ' + bdNombre(c.restes || 0) + '.' +
+        (dernier && dernier.erreurs && dernier.erreurs.length ? ' ' + dernier.erreurs.join(' ') : '');
+      bdActualiser().then(function () { bdEtat(msg, !(dernier && dernier.ok) && !(r && r.arrete)); });
+    }).catch(function (er) {
+      bd.enCours = false;
+      bdActualiser().then(function () { bdEtat(nom + ' : traitement interrompu : ' + er.message, true); });
+    });
+  }
+
+  document.getElementById('btn-bd').addEventListener('click', bdOuvrir);
   document.getElementById('btn-logs').addEventListener('click', logsOuvrir);
   document.getElementById('btn-facturation').addEventListener('click', function () { fa.modifier = null; if (location.hash === '#facturation') renderTab('facturation'); else location.hash = '#facturation'; });
 
