@@ -1757,7 +1757,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=8cfcf21 · 2026-11-30 12:50"></script>
+<script src="paiement-stripe.js?v=a158fe8 · 2026-12-01 18:11"></script>
 <script>
 (function () {
   'use strict';
@@ -1799,6 +1799,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
         resoudre: function (v) { clearTimeout(minuterie); resoudre(v); },
         rejeter: function (e) { clearTimeout(minuterie); rejeter(e); },
       };
+      if (/^bd[A-Z]/.test(action)) console.log('[BD iframe] envoi', action, 'req#' + reqId, args);
       envoyerAuParent({ action: action, reqId: reqId, args: args });
     });
   }
@@ -1817,6 +1818,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       if (etat.admin) document.getElementById('btn-facturation').hidden = false; // bouton « Facturation »
       return;
     }
+    if (d.reqId) console.log('[BD iframe] reponse req#' + d.reqId, d.ok ? 'ok' : 'ERREUR', d.ok ? d.data : d.error, attentes[d.reqId] ? '' : '(plus attendue : délai dépassé ?)');
     if (d.reqId && attentes[d.reqId]) {
       var attente = attentes[d.reqId];
       delete attentes[d.reqId];
