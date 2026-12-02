@@ -1,0 +1,32 @@
+/* Statistique - Liseuse (ASL) : styles propres à la page, par-dessus le CSS de l'administration. Voir Web/liseuse-stats.html. */
+/* Couleurs des profils (jetons du thème, donc jour et nuit) */
+  .alc{--c-visiteur:var(--tbl-muted);--c-lecteur:var(--tbl-ok);--c-auteur:var(--tbl-orange)}
+  /* Numéro de version, à droite de l'en-tête (comme EDA, EDL et EDV) */
+  .alc-version{color:var(--tbl-muted);font-size:11px;white-space:nowrap}
+  .alc-barre{display:flex;gap:8px;align-items:center;margin:0 0 16px;flex-wrap:wrap}
+  .alc-barre .sp{margin-left:auto;color:var(--tbl-muted);font-size:12px}
+  .alc-barre .bouton.on{border-color:var(--tbl-accent)}
+  /* Six boîtes sur une seule ligne */
+  .alc-tuiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:16px}
+  .alc-tuile{background:var(--tbl-paper);border:1px solid var(--tbl-line);border-radius:var(--tbl-radius,14px);padding:12px}
+  .alc-tuile b{display:block;font-size:24px;line-height:1.1;color:var(--tbl-ink)}
+  .alc-tuile span{display:block;color:var(--tbl-muted);font-size:12px;margin-top:2px}
+  .alc-tuile small{display:block;color:var(--tbl-muted);font-size:11px;margin-top:4px;min-height:14px}
+  @media(max-width:900px){.alc-tuiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .alc-carte{background:var(--tbl-paper);border:1px solid var(--tbl-line);border-radius:var(--tbl-radius,14px);padding:16px;margin-bottom:16px}
+  .alc-carte h2{font-size:15px;margin:0 0 12px}
+  .alc-deux{display:grid;grid-template-columns:1fr;gap:16px}
+  @media(min-width:820px){.alc-deux{grid-template-columns:1.1fr .9fr}}
+  .alc table{width:100%;border-collapse:collapse;font-size:14px}
+  .alc th{color:var(--tbl-muted);font-weight:normal;font-size:12px;text-align:left;padding:6px 8px;border-bottom:1px solid var(--tbl-line)}
+  .alc td{padding:8px;border-bottom:1px solid var(--tbl-line)}
+  .alc th.n,.alc td.n{text-align:right;font-variant-numeric:tabular-nums}
+  .alc tr:last-child td{border-bottom:0}
+  .pt{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+  .alc-legende{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--tbl-muted);margin-top:8px}
+  .alc-sim{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
+  .alc-sim label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--tbl-muted)}
+  .alc pre{margin:16px 0 0;background:var(--tbl-paper-2);border:1px solid var(--tbl-line);border-radius:9px;padding:12px;font-size:12px;color:var(--tbl-muted);white-space:pre-wrap;word-break:break-all;min-height:60px}
+  .alc-note{color:var(--tbl-muted);font-size:12px;margin:0 0 16px;max-width:760px;line-height:1.5}
+  #message{margin:0 0 16px}
+  .alc-avert{color:var(--tbl-orange);font-size:12px;min-height:16px;margin-top:8px}
