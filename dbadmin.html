@@ -1757,7 +1757,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=591d74e · 2026-12-02 18:46"></script>
+<script src="paiement-stripe.js?v=aeb54ab · 2026-12-03 16:19"></script>
 <script>
 (function () {
   'use strict';
@@ -2909,7 +2909,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
           '<li><a href="#forum">Forum — messages internes</a></li>' +
           '<li><a href="#rencontres">Rencontres — ordres du jour et suivi</a></li>' +
           '<li><a href="#taches">Tâches — PBI et suivi</a></li>' +
-        '</ul></div>' +
+        '</ul>' +
+        // Accès provisoire à la page Statistique - Liseuse (administration de Martin, ouverte dans un nouvel onglet).
+        '<p style="margin-top:14px;"><a class="btn btn-primary" href="https://admin.editionstbl.ca/Liseuse-Stats" target="_blank" rel="noopener">Statistique - Liseuse</a></p>' +
+        '</div>' +
       '</div>';
   }
 
