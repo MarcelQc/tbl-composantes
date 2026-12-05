@@ -1541,6 +1541,7 @@ select:focus { outline: none; border-color: var(--accent); }
 .fa-badge.fa-apayer { background: var(--tbl-orange); color: #2b1c00; border-color: var(--tbl-orange); }
 .fa-badge.fa-paye, .fa-badge.fa-gratuite { background: var(--tbl-ok); color: #06210f; border-color: var(--tbl-ok); }
 .fa-badge.fa-annulee, .fa-badge.fa-autre { background: transparent; color: var(--tbl-muted); border-color: var(--tbl-line); }
+.fa-badge.fa-remboursee { background: transparent; color: var(--tbl-blue); border-color: var(--tbl-blue); }
 .fa-badge.fa-averifier { background: var(--tbl-accent); color: #fff; border-color: var(--tbl-accent); }
 .fa-badge[hidden] { display: none; }
 .fa-badge.fa-essai { background: #fff; color: var(--tbl-accent); border-color: #fff; margin-left: 6px; }
@@ -1756,7 +1757,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=19dfebe · 2026-12-05 10:29"></script>
+<script src="paiement-stripe.js?v=d8ccefd · 2026-12-05 10:34"></script>
 <script>
 (function () {
   'use strict';
@@ -4348,7 +4349,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   function faDollarSvg() {
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="17" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="700" fill="currentColor">$</text></svg>';
   }
-  var FA_STATUTS = { apayer: 'À payer', paye: 'Payée', gratuite: 'Gratuité', annulee: 'Annulée', averifier: 'À vérifier', autre: 'Autre' };
+  var FA_STATUTS = { apayer: 'À payer', paye: 'Payée', gratuite: 'Gratuité', annulee: 'Annulée', remboursee: 'Remboursée', averifier: 'À vérifier', autre: 'Autre' };
   var FA_PROVENANCES = { EDA: 'Espace Auteurs', EDL: 'Éditeur de livre', EDC: 'Éditeur de coffret', EDF: 'Éditeur Facebook', FAC: 'Facturation admin' };
 
   // Fenêtre de paiement (paiement-stripe.js) pour une facture à payer. surFin : appelée quand la facture est payée.
@@ -4512,7 +4513,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       '</div>' +
       '<div class="fa-filtres">' +
         '<label>Auteur<select id="fa-f-auteur">' + faOptions(vauteurs, 'Tous les auteurs', fa.filtres.auteur) + '</select></label>' +
-        '<label>Statut<select id="fa-f-statut">' + faOptions(['apayer', 'paye', 'gratuite', 'annulee', 'averifier'].map(function (s) { return { valeur: s, libelle: FA_STATUTS[s] }; }), 'Tous les statuts', fa.filtres.statut) + '</select></label>' +
+        '<label>Statut<select id="fa-f-statut">' + faOptions(['apayer', 'paye', 'gratuite', 'annulee', 'remboursee', 'averifier'].map(function (s) { return { valeur: s, libelle: FA_STATUTS[s] }; }), 'Tous les statuts', fa.filtres.statut) + '</select></label>' +
         '<label>Provenance<select id="fa-f-prov">' + faOptions(Object.keys(FA_PROVENANCES).map(function (p) { return { valeur: p, libelle: p + ' : ' + FA_PROVENANCES[p] }; }), 'Toutes les provenances', fa.filtres.provenance) + '</select></label>' +
         '<label>Mode<select id="fa-f-essai">' + faOptions([{ valeur: 'reel', libelle: 'Réel' }, { valeur: 'essai', libelle: 'Essai' }], 'Réel et essai', fa.filtres.essai) + '</select></label>' +
         '<span class="fa-espace"></span><span id="fa-nb" class="fa-aide"></span>' +

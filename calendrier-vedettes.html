@@ -112,6 +112,7 @@ body.sans-donnees .vitrine,body.sans-donnees .mise,body.sans-donnees #b-defauts{
 .place.choix .a{color:#ffb3b8}
 .place.retirable{cursor:pointer}
 .place.retirable:hover{border-color:var(--red)}
+.place.aretirer{border-color:var(--red);background:var(--redsoft)}
 .place .retirer{position:absolute;inset:0;border-radius:9px;background:rgba(229,37,48,.92);color:#fff;font-weight:bold;display:flex;align-items:center;justify-content:center}
 
 .panneau{position:sticky;top:12px;display:grid;gap:14px}
@@ -218,6 +219,13 @@ body.sans-donnees .vitrine,body.sans-donnees .mise,body.sans-donnees #b-defauts{
         <p class="note" id="aucun-choix">Aucune semaine choisie.</p>
         <p class="note" id="note-max" hidden></p>
       </div>
+      <div class="card" id="carte-retraits" hidden>
+        <h3>Retraits à enregistrer</h3>
+        <ul class="liste-choix" id="liste-retraits"></ul>
+        <p class="note" style="margin-top:8px">Rien n'est changé tant que vous n'avez pas cliqué sur Enregistrer.</p>
+        <div style="margin-top:12px"><button type="button" class="btn" id="b-enregistrer-retraits">Enregistrer</button></div>
+        <div style="margin-top:8px"><button type="button" class="btn sec" id="b-annuler-retraits">Annuler les retraits</button></div>
+      </div>
       <div class="card">
         <div class="total" id="total"></div>
         <div style="margin-top:12px"><button type="button" class="btn" id="b-reserver" disabled>Réserver</button></div>
@@ -247,7 +255,7 @@ body.sans-donnees .vitrine,body.sans-donnees .mise,body.sans-donnees #b-defauts{
       <div class="points"></div>
     </div>
     <div class="defauts" id="defauts"></div>
-    <p class="note" style="margin-top:10px">Retirer une réservation : touchez une place réservée dans le calendrier, puis « Retirer ? » pour confirmer. Une réservation payée se rembourse dans Wix.</p>
+    <p class="note" style="margin-top:10px">Retirer des réservations : touchez les places réservées dans le calendrier (de plusieurs auteurs et de plusieurs semaines), puis cliquez sur « Enregistrer » dans le panneau de droite. Une réservation payée se rembourse ensuite dans l'ADM, onglet Documents.</p>
     <div class="boutons-fenetre">
       <button type="button" class="btn sec" id="b-annuler-defauts">Annuler</button>
       <button type="button" class="btn" id="b-accepter-defauts">Accepter</button>
@@ -304,13 +312,13 @@ body.sans-donnees .vitrine,body.sans-donnees .mise,body.sans-donnees #b-defauts{
   </div>
 </div>
 
-<script src="paiement-stripe.js?v=19dfebe · 2026-12-05 10:29"></script>
+<script src="paiement-stripe.js?v=d8ccefd · 2026-12-05 10:34"></script>
 <script>
 // ===== Version publiée =====
-// 19dfebe · 2026-12-05 10:29 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
+// d8ccefd · 2026-12-05 10:34 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
 // et date, heure du Québec). Permet de vérifier que la version en ligne est bien la dernière (et non une copie
 // en cache). Ligne visible pour les administrateurs seulement ; numéro dans la console pour tous.
-var VERSION_TBL = '19dfebe · 2026-12-05 10:29';
+var VERSION_TBL = 'd8ccefd · 2026-12-05 10:34';
 // Version publiée : « hash · AAAA-MM-JJ HH:MM ». Administrateur : les deux ; auteur : la date et l'heure seulement
 // (demande de Marcel du 24 octobre 2026).
 function texteVersion(admin) {
@@ -383,7 +391,7 @@ var etat = {
   livres: [], reservations: [], defauts: [],
   choix: [],          // [{ semaine, livreId }] : choix en cours de l'auteur
   livreChoisi: null,
-  aRetirer: null      // { semaine, livreId } : première touche sur une place, en attente de confirmation
+  retraits: []        // [{ semaine, livreId }] : places réservées marquées « à retirer » (administrateur), en attente d'Enregistrer
 };
 
 function livre(id) { return etat.livres.filter(function (l) { return l.id === id; })[0] || null; }
@@ -469,9 +477,10 @@ function rendreSemaines() {
       if (etat.admin) {
         b.classList.add('retirable');
         b.setAttribute('role', 'button'); b.tabIndex = 0;
-        b.setAttribute('aria-label', 'Retirer ' + (l ? l.titre : '') + ', semaine du ' + court(s));
-        if (etat.aRetirer && etat.aRetirer.semaine === cle && etat.aRetirer.livreId === r.livreId) {
-          b.appendChild(el('div', 'retirer', 'Retirer ?'));
+        b.setAttribute('aria-label', (indexRetrait(cle, r.livreId) >= 0 ? 'Annuler le retrait de ' : 'Marquer à retirer : ') + (l ? l.titre : '') + ', semaine du ' + court(s));
+        if (indexRetrait(cle, r.livreId) >= 0) {
+          b.classList.add('aretirer');
+          b.appendChild(el('div', 'retirer', 'À retirer'));
         }
         var agir = function () { toucherReservee(cle, r.livreId); };
         b.addEventListener('click', agir);
@@ -533,6 +542,7 @@ window.addEventListener('resize', ajusterHauteur);
 
 var CHOIX_VISIBLES = 8;
 function rendrePanneau() {
+  rendreRetraits();
   var sel = document.getElementById('choix-livre');
   var garde = etat.livreChoisi;
   sel.textContent = '';
@@ -952,18 +962,75 @@ function enleverChoix(cle, livreId) {
   etat.choix = etat.choix.filter(function (c) { return !(c.semaine === cle && c.livreId === livreId); });
   rendreTout();
 }
-// Admin : première touche = « Retirer ? », deuxième touche = retrait confirmé.
+// Admin : toucher une place réservée la marque « à retirer » (de plusieurs auteurs et de plusieurs semaines) ; la toucher de
+// nouveau annule. Rien n'est changé avant le bouton Enregistrer et sa confirmation.
+function indexRetrait(cle, livreId) {
+  for (var i = 0; i < etat.retraits.length; i++) { if (etat.retraits[i].semaine === cle && etat.retraits[i].livreId === livreId) { return i; } }
+  return -1;
+}
 function toucherReservee(cle, livreId) {
-  if (etat.aRetirer && etat.aRetirer.semaine === cle && etat.aRetirer.livreId === livreId) {
-    etat.reservations = etat.reservations.filter(function (r) { return !(r.semaine === cle && r.livreId === livreId); });
-    etat.aRetirer = null;
-    envoyer('tbl-vedette:retirer', { semaine: cle, livreId: livreId });
-    message('Réservation retirée. Si elle était payée, la note de crédit et le remboursement suivent la règle de remboursement.', 'ok');
-  } else {
-    etat.aRetirer = { semaine: cle, livreId: livreId };
-    setTimeout(function () { if (etat.aRetirer && etat.aRetirer.semaine === cle && etat.aRetirer.livreId === livreId) { etat.aRetirer = null; rendreSemaines(); } }, 4000);
-  }
+  var i = indexRetrait(cle, livreId);
+  if (i >= 0) { etat.retraits.splice(i, 1); } else { etat.retraits.push({ semaine: cle, livreId: livreId }); }
+  message('');
+  rendrePanneau();
   rendreSemaines();
+}
+function reservation(cle, livreId) {
+  return etat.reservations.filter(function (r) { return r.semaine === cle && r.livreId === livreId; })[0] || null;
+}
+function rendreRetraits() {
+  // Un retrait dont la réservation n'existe plus (données rechargées) disparaît.
+  etat.retraits = etat.retraits.filter(function (x) { return reservation(x.semaine, x.livreId); });
+  document.getElementById('carte-retraits').hidden = !etat.admin || !etat.retraits.length;
+  var ul = document.getElementById('liste-retraits');
+  ul.textContent = '';
+  etat.retraits.slice().sort(function (a, b) { return a.semaine < b.semaine ? -1 : 1; }).forEach(function (x) {
+    var l = livre(x.livreId);
+    var li = el('li');
+    li.appendChild(el('span', null, 'Semaine du ' + court(new Date(x.semaine + 'T12:00:00')) + ' : ' + (l ? l.titre + ' (' + l.auteurNom + ')' : '')));
+    var c = el('button', null, '×'); c.type = 'button'; c.setAttribute('aria-label', 'Annuler ce retrait');
+    c.addEventListener('click', function () { toucherReservee(x.semaine, x.livreId); });
+    li.appendChild(c);
+    ul.appendChild(li);
+  });
+  var n = etat.retraits.length;
+  document.getElementById('b-enregistrer-retraits').textContent = 'Enregistrer ' + (n > 1 ? n + ' retraits' : 'le retrait');
+}
+function annulerRetraits() { etat.retraits = []; rendrePanneau(); rendreSemaines(); }
+function enregistrerRetraits() {
+  var retraits = etat.retraits.slice();
+  if (!retraits.length) { return; }
+  var bouton = document.getElementById('b-enregistrer-retraits');
+  var corps = el('div');
+  corps.appendChild(el('p', null, retraits.length > 1 ? 'Ces ' + retraits.length + ' réservations seront retirées et leurs places seront libérées :' : 'Cette réservation sera retirée et sa place sera libérée :'));
+  var ul = el('ul'); ul.style.margin = '8px 0'; ul.style.paddingLeft = '18px';
+  var factures = [];
+  retraits.slice().sort(function (a, b) { return a.semaine < b.semaine ? -1 : 1; }).forEach(function (x) {
+    var l = livre(x.livreId), r = reservation(x.semaine, x.livreId);
+    var t = 'Semaine du ' + court(new Date(x.semaine + 'T12:00:00')) + ' : ' + (l ? l.titre + ' (' + l.auteurNom + ')' : '');
+    if (r && r.payee) { t += ', payée' + (r.facture ? ' (' + r.facture + ')' : ''); if (r.facture && factures.indexOf(r.facture) < 0) { factures.push(r.facture); } }
+    ul.appendChild(el('li', null, t));
+  });
+  corps.appendChild(ul);
+  if (factures.length) {
+    corps.appendChild(el('p', null, 'Les réservations payées ne sont pas remboursées ici. Après l\'enregistrement, allez dans l\'ADM, onglet Documents, pour effectuer le crédit manuel de ' + (factures.length > 1 ? 'ces factures' : 'cette facture') + ' : ' + factures.join(', ') + '.'));
+  }
+  if (!window.TblPaiement) { confirmerRetraits(retraits); return; }
+  window.TblPaiement.choisir({
+    titre: 'Retirer ' + (retraits.length > 1 ? retraits.length + ' réservations' : 'cette réservation') + ' ?',
+    corps: corps,
+    boutons: [{ id: 'non', libelle: 'Garder les réservations' }, { id: 'oui', libelle: 'Retirer', principal: true }],
+    ancre: bouton
+  }).then(function (choix) { if (choix === 'oui') { confirmerRetraits(retraits); } });
+}
+function confirmerRetraits(retraits) {
+  etat.reservations = etat.reservations.filter(function (r) {
+    return !retraits.some(function (x) { return x.semaine === r.semaine && x.livreId === r.livreId; });
+  });
+  etat.retraits = [];
+  envoyer('tbl-vedette:retirer', { retraits: retraits });
+  message(EN_WIX ? 'Enregistrement des retraits…' : 'Retraits enregistrés.', EN_WIX ? '' : 'ok');
+  rendreTout();
 }
 function reserver() {
   if (!etat.choix.length) { return; }
@@ -1220,6 +1287,8 @@ document.getElementById('b-actualiser').addEventListener('click', function () {
 
 document.getElementById('choix-livre').addEventListener('change', function () { etat.livreChoisi = this.value; message(''); rendreSemaines(); });
 document.getElementById('b-reserver').addEventListener('click', reserver);
+document.getElementById('b-enregistrer-retraits').addEventListener('click', enregistrerRetraits);
+document.getElementById('b-annuler-retraits').addEventListener('click', annulerRetraits);
 document.getElementById('b-ajout-semaine').addEventListener('click', function () {
   // Trace d'engagement (collection Events, backend/auteurs-events.js) : aucune réponse attendue.
   envoyer('tbl-vedette:evenement', { action: 'semaine-ajoutee' });
