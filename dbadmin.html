@@ -1759,7 +1759,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=843963f · 2026-12-05 11:45"></script>
+<script src="paiement-stripe.js?v=652a339 · 2026-12-05 11:50"></script>
 <script>
 (function () {
   'use strict';
@@ -4526,6 +4526,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     } catch (e) { d = { ok: false, message: e.message }; }
     faMajRembourser();
     if (!d || d.ok === false) { alert((d && d.message) || 'Le détail de la facture n’est pas disponible.'); return; }
+    // Mode « sous-total » : on saisit le montant des services (avant taxes), les frais de service, la TPS et la TVQ suivent au prorata.
+    // Sans détail de lignes gardé, on saisit le total taxes comprises.
+    var surSous = d.sousTotal !== null && d.sousTotal > 0 && d.tps !== null && d.tvq !== null;
+    var maxSaisie = surSous ? d.sousTotal : d.total;
     var corps = document.createElement('div');
     corps.style.cssText = 'font-size:.88rem;line-height:1.5';
     var rangs = d.lignes.map(function (x) {
@@ -4540,8 +4544,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
         rang('Sous-total', d.sousTotal) + (d.frais ? rang('Frais de service', d.frais) : '') + rang('TPS', d.tps) + rang('TVQ', d.tvq) +
         '<tr><td colspan="2" style="text-align:right;border-top:1px solid currentColor"><strong>Total payé</strong></td><td style="text-align:right;border-top:1px solid currentColor;white-space:nowrap"><strong>' + faArgent(d.total) + '</strong></td></tr>' +
       '</tbody></table>' +
-      '<label for="fa-montant-remb" style="display:block;margin-top:10px"><strong>Montant à rembourser</strong> (taxes comprises)</label>' +
-      '<input type="text" inputmode="decimal" id="fa-montant-remb" value="' + (d.total / 100).toFixed(2).replace('.', ',') + '" style="width:140px;margin-top:4px;text-align:right">' +
+      '<label for="fa-montant-remb" style="display:block;margin-top:10px"><strong>Montant à rembourser</strong> ' + (surSous ? '(sous-total, avant taxes : de 0,01 $ à ' + faArgent(d.sousTotal) + ')' : '(taxes comprises)') + '</label>' +
+      '<input type="text" inputmode="decimal" id="fa-montant-remb" value="' + (maxSaisie / 100).toFixed(2).replace('.', ',') + '" style="width:140px;margin-top:4px;text-align:right">' +
       '<p id="fa-remb-erreur" style="margin:6px 0 0;color:#ff9aa1" hidden></p>' +
       '<div id="fa-remb-repart" style="margin-top:8px"></div>' +
       '<p style="margin:8px 0 0;opacity:.8">Le remboursement est fait par une note de crédit Stripe, sur la carte de l’auteur. <strong>Une facture ne se rembourse qu’une fois</strong>, même pour un montant partiel.' + (l.service === 'vedette' ? ' Les places de la Mise en vedette doivent d’abord être retirées dans l’EDV.' : '') + '</p>';
@@ -4553,37 +4557,49 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     });
     var champ = corps.querySelector('#fa-montant-remb');
     var ok = document.querySelector('#tbl-paiement .tp-btn:not(.tp-sec)');
-    // Répartition au prorata du montant : chaque ligne de la facture au même pourcentage (Stripe recalcule la TPS et la TVQ au cent près).
+    // Ce qui sera remboursé : services saisis (ou total saisi), frais de service, TPS et TVQ au prorata. Même calcul que le serveur.
+    function repartition(c) {
+      if (!surSous) {
+        var q0 = c / d.total;
+        var tps0 = d.tps === null ? null : Math.round(d.tps * q0), tvq0 = d.tvq === null ? null : Math.round(d.tvq * q0);
+        return { total: c, detail: null, q: q0, tps: tps0, tvq: tvq0 };
+      }
+      if (c === d.sousTotal) { return { total: d.total, services: d.sousTotal, frais: d.frais || 0, tps: d.tps, tvq: d.tvq, q: 1 }; }
+      var frais = Math.round((d.frais || 0) * c / d.sousTotal), base = c + frais;
+      var tps = Math.round(base * 0.05), tvq = Math.round(base * 0.09975);
+      return { total: Math.min(d.total, base + tps + tvq), services: c, frais: frais, tps: tps, tvq: tvq, q: c / d.sousTotal };
+    }
     function majRepartition(c) {
       var z = corps.querySelector('#fa-remb-repart');
-      if (c === null || d.sousTotal === null || d.tps === null || d.tvq === null) { z.innerHTML = ''; return; }
-      if (c === d.total) { z.innerHTML = '<div style="opacity:.8">Remboursement complet : services, frais de service, TPS et TVQ sont tous remboursés.</div>'; return; }
-      var q = c / d.total;
-      var tps = Math.round(d.tps * q), tvq = Math.round(d.tvq * q), frais = Math.round((d.frais || 0) * q);
-      var services = c - frais - tps - tvq;
-      function r(lib, cents) { return '<tr><td>' + lib + '</td><td style="text-align:right;white-space:nowrap">' + faArgent(cents) + '</td></tr>'; }
-      z.innerHTML = '<div style="opacity:.8;margin-bottom:2px">Répartition du remboursement, au prorata (' + (q * 100).toFixed(1).replace('.', ',') + ' %) :</div>' +
-        '<table style="border-collapse:collapse"><tbody>' + r('Services', services) + (d.frais ? r('Frais de service', frais) : '') + r('TPS', tps) + r('TVQ', tvq) + '</tbody></table>';
+      if (c === null || !surSous) { z.innerHTML = ''; return; }
+      var r = repartition(c);
+      function ligneR(lib, cents, fort) { return '<tr><td style="padding-right:14px">' + (fort ? '<strong>' + lib + '</strong>' : lib) + '</td><td style="text-align:right;white-space:nowrap">' + (fort ? '<strong>' + faArgent(cents) + '</strong>' : faArgent(cents)) + '</td></tr>'; }
+      z.innerHTML = '<div style="opacity:.8;margin-bottom:2px">' + (r.q === 1 ? 'Remboursement complet :' : 'Remboursement au prorata (' + (r.q * 100).toFixed(1).replace('.', ',') + ' % des lignes) :') + '</div>' +
+        '<table style="border-collapse:collapse"><tbody>' + ligneR('Services', r.services) + (d.frais ? ligneR('Frais de service', r.frais) : '') + ligneR('TPS', r.tps) + ligneR('TVQ', r.tvq) + ligneR('Total remboursé', r.total, true) + '</tbody></table>';
+    }
+    function saisie() {
+      var c = faEnCents(champ.value);
+      return c === null || c < 1 || c > maxSaisie ? null : c;
     }
     function montantValide() {
-      var c = faEnCents(champ.value);
-      var mal = c === null || c < 1 || c > d.total;
+      var c = saisie();
+      var mal = c === null;
       var e = corps.querySelector('#fa-remb-erreur');
-      e.hidden = !mal; e.textContent = mal ? 'Le montant doit être entre 0,01 $ et ' + faArgent(d.total) + '.' : '';
-      majRepartition(mal ? null : c);
-      if (ok) { ok.disabled = mal; ok.style.opacity = mal ? '.45' : ''; ok.textContent = 'Rembourser' + (mal ? '' : ' ' + faArgent(c)); }
-      return mal ? null : c;
+      e.hidden = !mal; e.textContent = mal ? 'Le montant doit être entre 0,01 $ et ' + faArgent(maxSaisie) + '.' : '';
+      majRepartition(c);
+      if (ok) { ok.disabled = mal; ok.style.opacity = mal ? '.45' : ''; ok.textContent = 'Rembourser' + (mal ? '' : ' ' + faArgent(repartition(c).total)); }
+      return c;
     }
     champ.addEventListener('input', montantValide);
     montantValide();
     champ.select();
     var choix = await promesse;
     if (choix !== 'oui') return;
-    var cents = faEnCents(champ.value);
-    if (cents === null || cents < 1 || cents > d.total) return;
+    var cents = saisie();
+    if (cents === null) return;
     bouton.disabled = true;
     try {
-      var r = await appeler('rembourserFactureAdmin', { transactionId: l.id, montant: cents });
+      var r = await appeler('rembourserFactureAdmin', surSous ? { transactionId: l.id, sousTotal: cents } : { transactionId: l.id, montant: cents });
       if (!r || r.ok === false) { faMajRembourser(); alert((r && r.message) || 'Le remboursement n’a pas pu être fait.'); return; }
       alert('Facture ' + r.numero + ' remboursée : ' + faArgent(r.montant) + (r.noteCredit ? ' (note de crédit ' + r.noteCredit + ')' : '') + '.');
       fa.selection = null;
