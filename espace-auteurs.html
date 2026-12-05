@@ -700,7 +700,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--tbl-blue);outline:non
 
 </main>
 
-<script src="paiement-stripe.js?v=7d77995 · 2026-12-05 08:41"></script>
+<script src="paiement-stripe.js?v=7e47aab · 2026-12-05 08:48"></script>
 <script>
 (function () {
 'use strict';
@@ -896,10 +896,10 @@ function surEspace(msg) {
 }
 
 // ===== Version publiée =====
-// 7d77995 · 2026-12-05 08:41 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
+// 7e47aab · 2026-12-05 08:48 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
 // et date, heure du Québec). Permet de vérifier que la version en ligne est bien la dernière (et non une copie
 // en cache). Ligne visible pour les administrateurs seulement ; numéro dans la console pour tous.
-var VERSION_TBL = '7d77995 · 2026-12-05 08:41';
+var VERSION_TBL = '7e47aab · 2026-12-05 08:48';
 // Version publiée : « hash · AAAA-MM-JJ HH:MM ». Administrateur : les deux ; auteur : la date et l'heure seulement
 // (demande de Marcel du 24 octobre 2026).
 function texteVersion(admin) {
@@ -1703,7 +1703,23 @@ $('btn-actualiser').addEventListener('click', actualiserEspace);
 // Retour sur cet onglet après l'éditeur (ouvert dans un autre onglet) : on met les livres à jour
 // discrètement, sans écran de chargement, en gardant l'onglet affiché et le défilement de la liste.
 // Pas de mise à jour si la fiche de l'auteur a des modifications non enregistrées (elles seraient perdues).
+// Facture payée dans un éditeur (autre onglet) : la liste des documents est mise à jour toute seule, sans cliquer sur
+// Actualiser. Onglet visible : tout de suite ; onglet caché : au retour sur l'onglet.
+function majApresFacture() {
+  if (!etat.donnees || profilModifie()) { return; }
+  etat.rafraichirAuRetour = false;
+  etat.miseAJourDiscrete = { defilement: $('liste-livres').scrollTop };
+  envoyer({ type: 'pret' });
+}
+try {
+  var canalFactures = new BroadcastChannel('tbl-factures');
+  canalFactures.onmessage = function (e) {
+    if (!e.data || e.data.type !== 'facture-payee') { return; }
+    if (document.visibilityState === 'visible') { setTimeout(majApresFacture, 1500); } else { etat.rafraichirAuRetour = true; }
+  };
+} catch (e) { /* navigateur sans BroadcastChannel : Actualiser reste disponible */ }
 document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible' && etat.rafraichirAuRetour) { majApresFacture(); return; }
   if (document.visibilityState !== 'visible' || !etat.editeurOuvert || !etat.donnees || profilModifie()) { return; }
   etat.editeurOuvert = false;
   etat.miseAJourDiscrete = { defilement: $('liste-livres').scrollTop };

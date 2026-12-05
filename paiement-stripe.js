@@ -340,6 +340,8 @@
       corps.appendChild(el('p', 'tp-sub', textes.reussiSub || 'La facture payée est dans l’onglet Documents de l’Espace Auteurs.'));
       fermerBt.className = 'tp-btn'; viser(fermerBt);
       trace('paiement réussi');
+      // Avertit les autres onglets de la même origine (Espace Auteurs ouvert à côté) : la nouvelle facture est à afficher.
+      try { var canal = new BroadcastChannel('tbl-factures'); canal.postMessage({ type: 'facture-payee', facture: r.facture || rep.facture || '' }); canal.close(); } catch (e) { /* navigateur sans BroadcastChannel */ }
       if (typeof o.surReussi === 'function') { o.surReussi(r, rep); }
     }
     async function verifier() {
