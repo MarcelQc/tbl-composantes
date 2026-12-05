@@ -1730,7 +1730,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <button class="tabs-actualiser" type="button" id="btn-actualiser" title="Recharger le tableau de bord (seulement cette composante)">&#8635; Actualiser</button>
   <button class="tabs-actualiser" type="button" id="btn-commentaires" title="Lire les commentaires des auteurs et y répondre" hidden>&#128232; Commentaires <span class="com-pastille" id="nb-commentaires" hidden>0</span></button>
   <button class="tabs-actualiser" type="button" id="btn-approbations" title="Demandes des auteurs qui attendent une action de l’équipe TBL" hidden>&#9989; Approbations <span class="com-pastille" id="nb-approbations" hidden>0</span></button>
-  <button class="tabs-actualiser" type="button" id="btn-facturation" title="Facturer un ou plusieurs services à un auteur" hidden>$ Facturation</button>
   <button class="tabs-actualiser" type="button" id="btn-logs" title="Consulter les fichiers log du site (MEDIA, System/Log)" hidden>&#128196; Voir les logs</button>
   <button class="tabs-actualiser" type="button" id="btn-bd" title="Volume des collections Wix et des tables Supabase, sauvegarde vers Supabase" hidden>&#128451; Gestion de la BD</button>
 </header>
@@ -1757,7 +1756,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=7e47aab · 2026-12-05 08:48"></script>
+<script src="paiement-stripe.js?v=19dfebe · 2026-12-05 10:29"></script>
 <script>
 (function () {
   'use strict';
@@ -1815,7 +1814,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       if (etat.admin) aprDemarrer(); // bouton « Approbations » et son nombre de nouvelles
       if (etat.admin) document.getElementById('btn-logs').hidden = false; // bouton « Voir les logs »
       if (etat.admin) document.getElementById('btn-bd').hidden = false; // bouton « Gestion de la BD » (aucun calcul avant le clic)
-      if (etat.admin) document.getElementById('btn-facturation').hidden = false; // bouton « Facturation »
       return;
     }
     if (d.reqId) console.log('[BD iframe] reponse req#' + d.reqId, d.ok ? 'ok' : 'ERREUR', d.ok ? d.data : d.error, attentes[d.reqId] ? '' : '(plus attendue : délai dépassé ?)');
@@ -2837,7 +2835,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
 
   document.getElementById('btn-bd').addEventListener('click', bdOuvrir);
   document.getElementById('btn-logs').addEventListener('click', logsOuvrir);
-  document.getElementById('btn-facturation').addEventListener('click', function () { fa.modifier = null; if (location.hash === '#facturation') renderTab('facturation'); else location.hash = '#facturation'; });
 
   /* ===================== Accueil ===================== */
 
@@ -4506,7 +4503,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     var ar = r.aRecevoir;
     content.innerHTML =
       '<div class="fa-haut"><h1>Documents</h1><div class="fa-haut-boutons">' +
-        '<button class="btn" id="fa-export">Exporter (CSV)</button>' +
         '<button class="btn btn-primary" id="fa-nouvelle">Nouvelle facture</button>' +
       '</div></div>' +
       '<div class="fa-cartes">' +
@@ -4527,7 +4523,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     }
     lier('fa-f-auteur', 'auteur'); lier('fa-f-statut', 'statut'); lier('fa-f-prov', 'provenance'); lier('fa-f-essai', 'essai');
     document.getElementById('fa-nouvelle').addEventListener('click', function () { fa.modifier = null; location.hash = '#facturation'; });
-    document.getElementById('fa-export').addEventListener('click', function () { faOuvrirExport(faFiltrer(fa.liste.factures), 'Exporter les factures'); });
     document.getElementById('fa-corps').addEventListener('click', function (e) {
       var b = e.target.closest('button[data-act]');
       if (!b) return;
