@@ -1713,6 +1713,8 @@ select:focus { outline: none; border-color: var(--accent); }
 .btn-primary { box-shadow: var(--tbl-glow-accent); }
 .btn-primary:disabled { box-shadow: none; }
 input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outline: none; box-shadow: 0 0 0 2px var(--tbl-blue-soft); }
+/* Version publiée (petite ligne grise de l'entête, comme l'Espace Auteurs et la Mise en vedette) */
+.version-tbl { display: block; margin-top: 2px; font: 12px/1.4 Arial, Helvetica, sans-serif; color: var(--tbl-muted); }
 /* Fenêtres */
 .modal-box, .confirm-box { border-top: 4px solid var(--tbl-accent); }
 /* Onglets : la liste passe d'elle-même sur 2 lignes (ou plus) quand elle ne tient pas dans la largeur (demande de Marcel du 28 novembre 2026) */
@@ -1728,6 +1730,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     <div class="brand-text">
       <span class="brand-title">Éditions TBL</span>
       <span class="brand-subtitle">Tableau de bord</span>
+      <span class="version-tbl" id="version-tbl" hidden></span>
     </div>
   </div>
   <button class="tabs-actualiser" type="button" id="btn-actualiser" title="Recharger le tableau de bord (seulement cette composante)">&#8635; Actualiser</button>
@@ -1759,12 +1762,22 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=9368480 · 2026-12-05 12:27"></script>
+<script src="paiement-stripe.js?v=b719aa1 · 2026-12-05 12:30"></script>
 <script>
 (function () {
   'use strict';
 
   /* ===================== Pont avec la page Velo ===================== */
+
+  /* ----- Version publiée -----
+     b719aa1 · 2026-12-05 12:30 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
+  var VERSION_TBL = 'b719aa1 · 2026-12-05 12:30';
+  function texteVersion() {
+    // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
+    return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
+  }
+  console.log('[dbadmin] ' + texteVersion());
 
   var etat = { admin: null, pret: false };
   var attentes = {};
@@ -1812,6 +1825,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     if (d.action === 'init') {
       etat.admin = d.admin;
       etat.pret = true;
+      if (etat.admin) { var pv = document.getElementById('version-tbl'); pv.textContent = texteVersion(); pv.hidden = false; }   // visible pour les administrateurs seulement
       renderTab(currentTab());
       if (etat.admin) comDemarrer(); // bouton « Commentaires » et son nombre de non-lus
       if (etat.admin) aprDemarrer(); // bouton « Approbations » et son nombre de nouvelles
