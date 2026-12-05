@@ -194,6 +194,57 @@ textarea:focus{border-color:var(--or);outline:none}
 /* La liseuse TBL : cadre posé par-dessus l'Espace Lecteur, mis en plein écran au clic sur « La liseuse TBL ». */
 .cadre-liseuse{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1000;background:#140d08}
 body.liseuse-ouverte{overflow:hidden}
+
+/* ---------- Style coloré, le même que l'Espace Auteurs (espace-auteurs.html, 28 novembre 2026) : voir Prototype\Style-colore\couleurs-tbl.css. Les jetons ci-dessous sont ceux proposés pour Templates\tokens.css. ---------- */
+:root{
+  --tbl-ok-soft:      #12301f;
+  --tbl-accent-text:  #ffb3b8;
+  --tbl-on-ok:        #06210f;
+  --tbl-on-orange:    #2b1c00;
+  --tbl-on-blue:      #06142b;
+  --tbl-glow-accent:  0 4px 14px rgba(229,37,48,.45);
+  --tbl-wash-accent:  rgba(229,37,48,.10);
+  --tbl-wash-ok:      rgba(76,195,138,.08);
+}
+/* Entête */
+.titre-espace{color:#fff}
+.entete{position:relative;padding:18px 20px;border:1px solid var(--tbl-line);border-top:4px solid var(--tbl-accent);border-radius:var(--tbl-radius);background:linear-gradient(135deg,var(--tbl-accent-soft) 0%,var(--tbl-paper) 65%)}
+.entete .sub{color:var(--tbl-accent-text)}
+.actions-haut .btn{box-shadow:var(--tbl-glow-accent)}
+/* Onglets : une couleur par onglet */
+#onglet-nouveautes{--couleur:var(--tbl-ok)}
+#onglet-livres{--couleur:var(--tbl-accent)}
+#onglet-commentaires{--couleur:var(--tbl-orange)}
+.onglet{border-top:3px solid var(--couleur,var(--tbl-line));color:var(--tbl-muted)}
+.onglet:hover{color:var(--tbl-ink)}
+.onglet[aria-selected="true"]{box-shadow:none;border-top-color:var(--couleur);background:linear-gradient(180deg,rgba(255,255,255,.06),var(--tbl-paper) 60%);color:#fff}
+.pastille-nb{background:var(--couleur,var(--tbl-accent-soft));color:var(--tbl-on-blue)}
+#onglet-commentaires .pastille-nb{color:var(--tbl-on-orange)}
+/* Panneaux : voile de couleur en tête, titres avec pastille */
+.panneau{border-top:0;background:linear-gradient(180deg,var(--tbl-wash-accent) 0,transparent 140px),var(--tbl-paper)}
+#panneau-nouveautes{background:linear-gradient(180deg,var(--tbl-wash-ok) 0,transparent 140px),var(--tbl-paper)}
+#panneau-commentaires{background:linear-gradient(180deg,var(--tbl-orange-soft) 0,transparent 140px),var(--tbl-paper)}
+.panneau h2,.panneau h3{display:flex;align-items:center;gap:10px}
+.annonce h2,.etat-livres h2,.titre-bibliotheque{justify-content:center}
+.panneau h2::before,.panneau h3::before{content:"";flex:0 0 auto;width:8px;height:1.05em;border-radius:3px;background:var(--couleur-panneau,var(--tbl-accent))}
+#panneau-nouveautes{--couleur-panneau:var(--tbl-ok)}
+#panneau-livres{--couleur-panneau:var(--tbl-accent)}
+#panneau-commentaires{--couleur-panneau:var(--tbl-orange)}
+.panneau .card{border-top:3px solid var(--couleur-panneau,var(--tbl-accent))}
+/* Pastilles de statut pleines */
+.pastille{font-weight:700}
+.pastille.ok{background:var(--tbl-ok);color:var(--tbl-on-ok);border-color:var(--tbl-ok)}
+.pastille.attente{background:var(--tbl-orange);color:var(--tbl-on-orange);border-color:var(--tbl-orange)}
+.pastille.rouge{background:var(--tbl-accent);color:#fff;border-color:var(--tbl-accent)}
+/* Boutons secondaires en bleu, principal avec lueur */
+.btn.sec{border-color:var(--tbl-blue);color:var(--tbl-blue);background:var(--tbl-paper)}
+.btn.sec:hover:not(:disabled){background:var(--tbl-blue-soft);border-color:var(--tbl-blue)}
+.btn:not(.sec){box-shadow:var(--tbl-glow-accent)}
+.btn:not(.sec):disabled{box-shadow:none}
+/* Champs : focus bleu */
+select:focus,input:focus,textarea:focus{border-color:var(--tbl-blue);outline:none;box-shadow:0 0 0 2px var(--tbl-blue-soft)}
+/* Fenêtres */
+.fenetre{border-top:4px solid var(--tbl-accent)}
 </style>
 </head>
 <body>
@@ -444,9 +495,9 @@ function surEspace(msg) {
 function estAdmin() { return !!(etat.donnees && etat.donnees.membre && etat.donnees.membre.role === 'admin'); }
 
 // ===== Version publiée =====
-// d8ccefd · 2026-12-05 10:34 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
+// 4cbe4dd · 2026-12-05 10:40 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
 // et date, heure du Québec). Administrateur : le numéro et la date ; autres membres : la date seulement.
-var VERSION_TBL = 'd8ccefd · 2026-12-05 10:34';
+var VERSION_TBL = '4cbe4dd · 2026-12-05 10:40';
 function texteVersion(admin) {
   // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
   if (VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0) { return 'Version locale (non publiée)'; }
