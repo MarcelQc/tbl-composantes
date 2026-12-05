@@ -1762,7 +1762,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=b719aa1 · 2026-12-05 12:30"></script>
+<script src="paiement-stripe.js?v=fec72ef · 2026-12-05 12:35"></script>
 <script>
 (function () {
   'use strict';
@@ -1770,9 +1770,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     b719aa1 · 2026-12-05 12:30 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     fec72ef · 2026-12-05 12:35 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = 'b719aa1 · 2026-12-05 12:30';
+  var VERSION_TBL = 'fec72ef · 2026-12-05 12:35';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -4551,21 +4551,24 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     }).join('');
     function rang(libelle, cents) { return cents === null || cents === undefined ? '' : '<tr><td colspan="2" style="text-align:right">' + libelle + '</td><td style="text-align:right;white-space:nowrap">' + faArgent(cents) + '</td></tr>'; }
     corps.innerHTML =
-      '<p style="margin:0 0 6px"><strong>' + esc(d.auteurNom) + '</strong> · ' + esc(d.date ? formatDateLongue(d.date) : '') + ' · ' + esc(d.provenance) + (d.essai ? ' · <em>essai</em>' : '') + '</p>' +
-      (d.description ? '<p style="margin:0 0 8px;opacity:.8">' + esc(d.description) + '</p>' : '') +
+      '<p style="margin:0"><strong>' + esc(d.auteurNom) + '</strong> · ' + esc(d.date ? formatDateLongue(d.date) : '') + '</p>' +
+      '<p style="margin:0 0 8px;opacity:.8">' + esc(d.provenance) + (d.essai ? ' · essai' : '') + (d.description ? ' · ' + esc(d.description) : '') + '</p>' +
       '<table style="width:100%;border-collapse:collapse;margin:6px 0"><thead><tr><th style="text-align:left">Détail</th><th style="text-align:right">Qté</th><th style="text-align:right">Montant</th></tr></thead><tbody>' +
         (rangs || '<tr><td colspan="3" style="opacity:.7">Le détail des lignes n’est pas gardé pour cette facture.</td></tr>') +
         rang('Sous-total', d.sousTotal) + (d.frais ? rang('Frais de service', d.frais) : '') + rang('TPS', d.tps) + rang('TVQ', d.tvq) +
         '<tr><td colspan="2" style="text-align:right;border-top:1px solid currentColor"><strong>Total payé</strong></td><td style="text-align:right;border-top:1px solid currentColor;white-space:nowrap"><strong>' + faArgent(d.total) + '</strong></td></tr>' +
       '</tbody></table>' +
-      '<label for="fa-montant-remb" style="display:block;margin-top:10px"><strong>Montant à rembourser</strong> ' + (surSous ? '(sous-total, avant taxes : de 0,01 $ à ' + faArgent(d.sousTotal) + ')' : '(taxes comprises)') + '</label>' +
-      '<input type="text" inputmode="decimal" id="fa-montant-remb" value="' + (maxSaisie / 100).toFixed(2).replace('.', ',') + '" style="width:140px;margin-top:4px;text-align:right">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px">' +
+        '<label for="fa-montant-remb"><strong>Montant à rembourser</strong><br><span style="opacity:.8;font-size:.82rem">' + (surSous ? 'Sous-total, avant taxes (0,01 $ à ' + faArgent(d.sousTotal) + ')' : 'Taxes comprises (0,01 $ à ' + faArgent(d.total) + ')') + '</span></label>' +
+        '<input type="text" inputmode="decimal" id="fa-montant-remb" value="' + (maxSaisie / 100).toFixed(2).replace('.', ',') + '" style="width:120px;text-align:right">' +
+      '</div>' +
       '<p id="fa-remb-erreur" style="margin:6px 0 0;color:#ff9aa1" hidden></p>' +
       '<div id="fa-remb-repart" style="margin-top:8px;display:flex;flex-direction:column;align-items:flex-end"></div>';
 
     var promesse = window.TblPaiement.choisir({
       titre: 'Rembourser la facture ' + d.numero,
       corps: corps,
+      largeur: 440,
       boutons: [{ id: 'non', libelle: 'Annuler' }, { id: 'oui', libelle: 'Rembourser ' + faArgent(d.total), principal: true }],
       ancre: bouton
     });
