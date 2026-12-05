@@ -1762,7 +1762,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=fec72ef · 2026-12-05 12:35"></script>
+<script src="paiement-stripe.js?v=fb0807c · 2026-12-05 12:37"></script>
 <script>
 (function () {
   'use strict';
@@ -1770,9 +1770,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     fec72ef · 2026-12-05 12:35 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     fb0807c · 2026-12-05 12:37 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = 'fec72ef · 2026-12-05 12:35';
+  var VERSION_TBL = 'fb0807c · 2026-12-05 12:37';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -4569,6 +4569,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       titre: 'Rembourser la facture ' + d.numero,
       corps: corps,
       largeur: 440,
+      fond: '#2b2f37',   // gris foncé
       boutons: [{ id: 'non', libelle: 'Annuler' }, { id: 'oui', libelle: 'Rembourser ' + faArgent(d.total), principal: true }],
       ancre: bouton
     });

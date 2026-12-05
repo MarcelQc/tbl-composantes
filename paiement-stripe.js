@@ -138,6 +138,7 @@
       var voile = el('div', 'tp-voile');
       var b = el('div', 'tp-boite'); b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true');
       if (o.largeur) { b.style.width = 'min(' + o.largeur + 'px,calc(100% - 24px))'; }   // fenêtre plus étroite que les 620 px par défaut
+      if (o.fond) { b.style.background = o.fond; }   // couleur de fond propre à la fenêtre
       b.appendChild(el('h2', null, o.titre || ''));
       var corps = el('div');
       if (typeof o.corps === 'string') { corps.appendChild(el('p', null, o.corps)); } else if (o.corps) { corps.appendChild(o.corps); }
