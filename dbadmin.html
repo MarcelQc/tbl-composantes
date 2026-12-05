@@ -1759,7 +1759,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=8d43f29 · 2026-12-05 12:24"></script>
+<script src="paiement-stripe.js?v=9368480 · 2026-12-05 12:27"></script>
 <script>
 (function () {
   'use strict';
@@ -4547,7 +4547,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       '<label for="fa-montant-remb" style="display:block;margin-top:10px"><strong>Montant à rembourser</strong> ' + (surSous ? '(sous-total, avant taxes : de 0,01 $ à ' + faArgent(d.sousTotal) + ')' : '(taxes comprises)') + '</label>' +
       '<input type="text" inputmode="decimal" id="fa-montant-remb" value="' + (maxSaisie / 100).toFixed(2).replace('.', ',') + '" style="width:140px;margin-top:4px;text-align:right">' +
       '<p id="fa-remb-erreur" style="margin:6px 0 0;color:#ff9aa1" hidden></p>' +
-      '<div id="fa-remb-repart" style="margin-top:8px"></div>';
+      '<div id="fa-remb-repart" style="margin-top:8px;display:flex;flex-direction:column;align-items:flex-end"></div>';
 
     var promesse = window.TblPaiement.choisir({
       titre: 'Rembourser la facture ' + d.numero,
@@ -4573,9 +4573,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       var z = corps.querySelector('#fa-remb-repart');
       if (c === null || !surSous) { z.innerHTML = ''; return; }
       var r = repartition(c);
-      function ligneR(lib, cents, fort) { return '<tr><td style="padding-right:14px">' + (fort ? '<strong>' + lib + '</strong>' : lib) + '</td><td style="text-align:right;white-space:nowrap">' + (fort ? '<strong>' + faArgent(cents) + '</strong>' : faArgent(cents)) + '</td></tr>'; }
-      z.innerHTML = '<div style="opacity:.8;margin-bottom:2px">' + (r.q === 1 ? 'Remboursement complet :' : 'Remboursement au prorata (' + (r.q * 100).toFixed(1).replace('.', ',') + ' % des lignes) :') + '</div>' +
-        '<table style="border-collapse:collapse"><tbody>' + ligneR('Services', r.services) + (d.frais ? ligneR('Frais de service', r.frais) : '') + ligneR('TPS', r.tps) + ligneR('TVQ', r.tvq) + ligneR('Total remboursé', r.total, true) + '</tbody></table>';
+      function ligneR(lib, cents, fort) { return '<tr><td style="padding-right:10px">' + (fort ? '<strong>' + lib + '</strong>' : lib) + '</td><td style="text-align:right;white-space:nowrap">' + (fort ? '<strong>' + faArgent(cents) + '</strong>' : faArgent(cents)) + '</td></tr>'; }
+      z.innerHTML = '<div style="opacity:.8;margin-bottom:2px;text-align:right">' + (r.q === 1 ? 'Remboursement complet :' : 'Remboursement au prorata (' + (r.q * 100).toFixed(1).replace('.', ',') + ' % des lignes) :') + '</div>' +
+        '<table style="border-collapse:collapse;width:210px"><tbody>' + ligneR('Services', r.services) + (d.frais ? ligneR('Frais de service', r.frais) : '') + ligneR('TPS', r.tps) + ligneR('TVQ', r.tvq) + ligneR('Total remboursé', r.total, true) + '</tbody></table>';
     }
     function saisie() {
       var c = faEnCents(champ.value);
