@@ -1572,6 +1572,11 @@ select:focus { outline: none; border-color: var(--accent); }
 .fa-grille th { background: var(--tbl-muted); color: #000; text-align: left; padding: 9px 12px; font-size: 0.74rem; letter-spacing: 0.05em; text-transform: uppercase; }
 .fa-grille td { padding: 10px 12px; border-top: 1px solid var(--tbl-line); vertical-align: middle; font-size: 0.88rem; }
 .fa-grille tbody tr:hover td { background: var(--tbl-blue-soft); }
+.fa-grille tbody tr.fa-ligne { cursor: pointer; }
+.fa-grille tbody tr.fa-choisie td { background: var(--tbl-blue-soft); box-shadow: inset 0 1px 0 var(--tbl-blue), inset 0 -1px 0 var(--tbl-blue); }
+.btn.fa-rouge { background: var(--tbl-accent); border-color: var(--tbl-accent); color: #fff; font-weight: 700; }
+.btn.fa-rouge:hover:not(:disabled) { filter: brightness(1.1); }
+.btn.fa-rouge:disabled { opacity: 0.45; cursor: not-allowed; }
 .fa-grille td.fa-num { color: var(--tbl-ok); font-weight: 700; }
 .fa-act { white-space: nowrap; text-align: right; }
 .fa-act .btn, .fa-act .fa-icone { margin-left: 6px; }
@@ -1757,7 +1762,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=dd45696 · 2026-12-05 11:17"></script>
+<script src="paiement-stripe.js?v=96432f0 · 2026-12-05 11:25"></script>
 <script>
 (function () {
   'use strict';
@@ -4337,7 +4342,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   // comptable) et la saisie d'une facture (bouton « Facturation » de l'en-tête, vue #facturation).
   // Serveur : backend/facturation-admin.web.js (Auteurs.admin relu à chaque appel). Paiement : paiement-stripe.js.
 
-  var fa = { donnees: null, liste: null, filtres: { auteur: '', statut: '', provenance: '', essai: '' }, modifier: null };
+  var fa = { donnees: null, liste: null, filtres: { auteur: '', statut: '', provenance: '', essai: '' }, modifier: null, selection: null };
 
   function faArgent(cents) {
     return (cents / 100).toLocaleString('fr-CA', { style: 'currency', currency: 'CAD' });
@@ -4456,6 +4461,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     if (zone) { zone.style.maxHeight = ''; }
     if (!lignes.length) {
       corps.innerHTML = '<tr><td colspan="7" class="fa-vide">Aucune facture ne correspond à ces filtres.</td></tr>';
+      faMajRembourser();
       return;
     }
     corps.innerHTML = lignes.map(function (l) {
@@ -4472,13 +4478,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       if (l.modifiable) {
         actions += '<button class="btn btn-sm" data-act="modifier" data-id="' + esc(l.id) + '">Modifier</button>';
       }
-      if (l.remboursable) {
-        actions += '<button class="btn btn-sm fa-danger" data-act="rembourser" data-id="' + esc(l.id) + '">Rembourser</button>';
-      }
       if (l.statut === 'apayer') {
         actions += '<button class="btn btn-sm fa-danger" data-act="annuler" data-id="' + esc(l.id) + '">Annuler</button>';
       }
-      return '<tr>' +
+      return '<tr data-id="' + esc(l.id) + '" class="fa-ligne' + (l.id === fa.selection ? ' fa-choisie' : '') + '">' +
         '<td><strong>' + esc(l.numero) + '</strong>' + (l.essai ? ' <span class="fa-badge fa-essai">Essai</span>' : '') + (l.description ? '<div class="fa-aide">' + esc(l.description) + '</div>' : '') + '</td>' +
         '<td>' + esc(l.auteurNom) + '</td>' +
         '<td><span class="fa-prov" title="' + esc(FA_PROVENANCES[l.provenance] || l.service) + '">' + esc(l.provenance) + '</span></td>' +
@@ -4494,6 +4497,85 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       for (var i = 0; i < FA_LIGNES_VISIBLES; i += 1) { h += corps.children[i].offsetHeight; }
       zone.style.maxHeight = h + 'px';
     }
+    faMajRembourser();
+  }
+
+  /* ----- Bouton « Rembourser » de l'en-tête : actif quand la facture choisie dans la liste peut être remboursée ----- */
+  function faMajRembourser() {
+    var bouton = document.getElementById('fa-rembourser');
+    if (!bouton) return;
+    var l = fa.liste.factures.filter(function (x) { return x.id === fa.selection; })[0] || null;
+    bouton.textContent = 'Rembourser' + (l ? ' ' + l.numero : '');
+    bouton.disabled = !(l && l.remboursable);
+    var raison = 'Choisissez une facture payée dans la liste.';
+    if (l && !l.remboursable) {
+      raison = l.statut === 'remboursee' ? 'Cette facture est déjà remboursée.'
+        : l.statut === 'gratuite' ? 'Une facture à 0 $ ne se rembourse pas.'
+        : l.statut === 'paye' ? 'Cette facture n’a pas de facture Stripe : le crédit se fait à la main.'
+        : 'Seule une facture payée peut être remboursée.';
+    }
+    bouton.title = l && l.remboursable ? 'Rembourser la facture ' + l.numero : raison;
+  }
+
+  // Fenêtre de remboursement : détail de la facture, montant modifiable (taxes comprises), Rembourser + montant ou Annuler.
+  async function faOuvrirRemboursement(bouton) {
+    var l = fa.liste.factures.filter(function (x) { return x.id === fa.selection; })[0];
+    if (!l || !l.remboursable) return;
+    bouton.disabled = true;
+    var d;
+    try {
+      d = await appeler('detailFactureRemboursement', { transactionId: l.id });
+    } catch (e) { d = { ok: false, message: e.message }; }
+    faMajRembourser();
+    if (!d || d.ok === false) { alert((d && d.message) || 'Le détail de la facture n’est pas disponible.'); return; }
+    var corps = document.createElement('div');
+    corps.style.cssText = 'font-size:.88rem;line-height:1.5';
+    var rangs = d.lignes.map(function (x) {
+      return '<tr><td>' + esc(x.description) + '</td><td style="text-align:right">' + esc(String(x.quantite)) + '</td><td style="text-align:right;white-space:nowrap">' + faArgent(x.montant) + '</td></tr>';
+    }).join('');
+    function rang(libelle, cents) { return cents === null || cents === undefined ? '' : '<tr><td colspan="2" style="text-align:right">' + libelle + '</td><td style="text-align:right;white-space:nowrap">' + faArgent(cents) + '</td></tr>'; }
+    corps.innerHTML =
+      '<p style="margin:0 0 6px"><strong>' + esc(d.auteurNom) + '</strong> · ' + esc(d.date ? formatDateLongue(d.date) : '') + ' · ' + esc(d.provenance) + (d.essai ? ' · <em>essai</em>' : '') + '</p>' +
+      (d.description ? '<p style="margin:0 0 8px;opacity:.8">' + esc(d.description) + '</p>' : '') +
+      '<table style="width:100%;border-collapse:collapse;margin:6px 0"><thead><tr><th style="text-align:left">Détail</th><th style="text-align:right">Qté</th><th style="text-align:right">Montant</th></tr></thead><tbody>' +
+        (rangs || '<tr><td colspan="3" style="opacity:.7">Le détail des lignes n’est pas gardé pour cette facture.</td></tr>') +
+        rang('Sous-total', d.sousTotal) + (d.frais ? rang('Frais de service', d.frais) : '') + rang('TPS', d.tps) + rang('TVQ', d.tvq) +
+        '<tr><td colspan="2" style="text-align:right;border-top:1px solid currentColor"><strong>Total payé</strong></td><td style="text-align:right;border-top:1px solid currentColor;white-space:nowrap"><strong>' + faArgent(d.total) + '</strong></td></tr>' +
+      '</tbody></table>' +
+      '<label for="fa-montant-remb" style="display:block;margin-top:10px"><strong>Montant à rembourser</strong> (taxes comprises)</label>' +
+      '<input type="text" inputmode="decimal" id="fa-montant-remb" value="' + (d.total / 100).toFixed(2).replace('.', ',') + '" style="width:140px;margin-top:4px;text-align:right">' +
+      '<p id="fa-remb-erreur" style="margin:6px 0 0;color:#ff9aa1" hidden></p>' +
+      '<p style="margin:8px 0 0;opacity:.8">Le remboursement est fait par une note de crédit Stripe, sur la carte de l’auteur. <strong>Une facture ne se rembourse qu’une fois</strong>, même pour un montant partiel.' + (l.service === 'vedette' ? ' Les places de la Mise en vedette doivent d’abord être retirées dans l’EDV.' : '') + '</p>';
+    var promesse = window.TblPaiement.choisir({
+      titre: 'Rembourser la facture ' + d.numero,
+      corps: corps,
+      boutons: [{ id: 'non', libelle: 'Annuler' }, { id: 'oui', libelle: 'Rembourser ' + faArgent(d.total), principal: true }],
+      ancre: bouton
+    });
+    var champ = corps.querySelector('#fa-montant-remb');
+    var ok = document.querySelector('#tbl-paiement .tp-btn:not(.tp-sec)');
+    function montantValide() {
+      var c = faEnCents(champ.value);
+      var mal = c === null || c < 1 || c > d.total;
+      var e = corps.querySelector('#fa-remb-erreur');
+      e.hidden = !mal; e.textContent = mal ? 'Le montant doit être entre 0,01 $ et ' + faArgent(d.total) + '.' : '';
+      if (ok) { ok.disabled = mal; ok.style.opacity = mal ? '.45' : ''; ok.textContent = 'Rembourser' + (mal ? '' : ' ' + faArgent(c)); }
+      return mal ? null : c;
+    }
+    champ.addEventListener('input', montantValide);
+    champ.select();
+    var choix = await promesse;
+    if (choix !== 'oui') return;
+    var cents = faEnCents(champ.value);
+    if (cents === null || cents < 1 || cents > d.total) return;
+    bouton.disabled = true;
+    try {
+      var r = await appeler('rembourserFactureAdmin', { transactionId: l.id, montant: cents });
+      if (!r || r.ok === false) { faMajRembourser(); alert((r && r.message) || 'Le remboursement n’a pas pu être fait.'); return; }
+      alert('Facture ' + r.numero + ' remboursée : ' + faArgent(r.montant) + (r.noteCredit ? ' (note de crédit ' + r.noteCredit + ')' : '') + '.');
+      fa.selection = null;
+      renderTab('documents');
+    } catch (e) { faMajRembourser(); alert(e.message); }
   }
 
   async function initDocuments() {
@@ -4507,6 +4589,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     var ar = r.aRecevoir;
     content.innerHTML =
       '<div class="fa-haut"><h1>Documents</h1><div class="fa-haut-boutons">' +
+        '<button class="btn fa-rouge" id="fa-rembourser" disabled>Rembourser</button>' +
         '<button class="btn btn-primary" id="fa-nouvelle">Nouvelle facture</button>' +
       '</div></div>' +
       '<div class="fa-cartes">' +
@@ -4526,33 +4609,24 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       document.getElementById(id).addEventListener('change', function () { fa.filtres[cle] = this.value; faRendreListe(); });
     }
     lier('fa-f-auteur', 'auteur'); lier('fa-f-statut', 'statut'); lier('fa-f-prov', 'provenance'); lier('fa-f-essai', 'essai');
+    document.getElementById('fa-rembourser').addEventListener('click', function () { faOuvrirRemboursement(this); });
     document.getElementById('fa-nouvelle').addEventListener('click', function () { fa.modifier = null; location.hash = '#facturation'; });
     document.getElementById('fa-corps').addEventListener('click', function (e) {
       var b = e.target.closest('button[data-act]');
-      if (!b) return;
+      if (!b) {
+        var tr = e.target.closest('tr[data-id]');
+        if (!tr) return;
+        fa.selection = fa.selection === tr.dataset.id ? null : tr.dataset.id;
+        Array.prototype.forEach.call(document.querySelectorAll('#fa-corps tr[data-id]'), function (x) { x.classList.toggle('fa-choisie', x.dataset.id === fa.selection); });
+        faMajRembourser();
+        return;
+      }
       var ligne = fa.liste.factures.filter(function (l) { return l.id === b.dataset.id; })[0];
       if (!ligne) return;
       var act = b.dataset.act;
       if (act === 'voir' || act === 'telecharger') { faOuvrirPdf(ligne.id, act === 'voir' ? 'voir' : 'telecharger'); return; }
       if (act === 'modifier') { fa.modifier = ligne.id; location.hash = '#facturation'; return; }
       if (act === 'encaisser') { faEncaisser(ligne.id, faArgent(ligne.total), b, function () { renderTab('documents'); }, null); return; }
-      if (act === 'rembourser') {
-        window.TblPaiement.choisir({
-          titre: 'Rembourser la facture ' + ligne.numero + ' ?',
-          corps: 'Les ' + faArgent(ligne.total) + ' de ' + ligne.auteurNom + ' seront remboursés en entier sur sa carte, par une note de crédit Stripe qui inclut la TPS et la TVQ. La facture passera à Remboursée. On ne peut pas rembourser deux fois la même facture.' + (ligne.service === 'vedette' ? ' Les places de la Mise en vedette doivent d’abord être retirées dans l’EDV.' : ''),
-          boutons: [{ id: 'non', libelle: 'Ne pas rembourser' }, { id: 'oui', libelle: 'Rembourser ' + faArgent(ligne.total), principal: true }],
-          ancre: b
-        }).then(function (choix) {
-          if (choix !== 'oui') return;
-          b.disabled = true;
-          appeler('rembourserFactureAdmin', { transactionId: ligne.id }).then(function (r) {
-            if (!r || r.ok === false) { b.disabled = false; alert((r && r.message) || 'Le remboursement n’a pas pu être fait.'); return; }
-            alert('Facture ' + r.numero + ' remboursée : ' + faArgent(r.montant) + (r.noteCredit ? ' (note de crédit ' + r.noteCredit + ')' : '') + '.');
-            renderTab('documents');
-          }).catch(function (e) { b.disabled = false; alert(e.message); });
-        });
-        return;
-      }
       if (act === 'annuler') {
         window.TblPaiement.choisir({
           titre: 'Annuler la facture ' + ligne.numero + ' ?',
