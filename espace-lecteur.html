@@ -495,9 +495,9 @@ function surEspace(msg) {
 function estAdmin() { return !!(etat.donnees && etat.donnees.membre && etat.donnees.membre.role === 'admin'); }
 
 // ===== Version publiée =====
-// 78a7cd8 · 2026-12-05 14:21 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
+// 4211e2f · 2026-12-05 14:24 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
 // et date, heure du Québec). Administrateur : le numéro et la date ; autres membres : la date seulement.
-var VERSION_TBL = '78a7cd8 · 2026-12-05 14:21';
+var VERSION_TBL = '4211e2f · 2026-12-05 14:24';
 function texteVersion(admin) {
   // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
   if (VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0) { return 'Version locale (non publiée)'; }
@@ -957,6 +957,16 @@ function majChoixLivre() {
 // La liseuse TBL : Web\liseuse.html s'ouvre dans un cadre posé par-dessus l'Espace Lecteur, et ce cadre
 // passe en plein écran pendant le clic (le navigateur ne le permet qu'à ce moment). L'Espace Lecteur relaie les
 // messages de la liseuse vers la page Wix et les réponses vers la liseuse. Son bouton Retour ferme le cadre.
+// Adresse de la liseuse (5 décembre 2026) : PROD = sous-domaine du VPS pour tout le monde ; DEV002 (ou démonstration
+// dans l'éditeur Wix) = Web\liseuse.html de GitHub Pages, à côté de cet Espace Lecteur. Les messages passent d'une
+// origine à l'autre : la liseuse connaît l'origine de cet Espace par le paramètre espace=, et celui-ci n'accepte
+// que l'origine de la liseuse ouverte.
+var ORIGINE_LISEUSE_PROD = 'https://liseuse.editionstbl.ca';
+function liseuseProd() { return !aLaCle('DEV002') && !etat.demoEditeur; }
+function origineLiseuse() { return liseuseProd() ? ORIGINE_LISEUSE_PROD : location.origin; }
+function adresseDeLiseuse(parametres) {
+  return (liseuseProd() ? ORIGINE_LISEUSE_PROD + '/' : 'liseuse.html') + '?espace=' + encodeURIComponent(location.origin) + '&' + parametres;
+}
 var cadreLiseuse = null;
 function elementPlein() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
 function demanderPlein(noeud) {
@@ -978,8 +988,8 @@ function versLiseuse(msg) {
   if (msg && msg.type !== 'resultatLiseuseEnregistrer') {
     traceLiseuse('Réponse de la page Wix : ' + msg.type, 'statut ' + msg.statut + (msg.type === 'resultatLiseuseOuvrir' ? (msg.epub ? ', lien EPUB reçu (' + (msg.epub.taille || '?') + ' octets)' : ', SANS lien EPUB') + ', livre ' + (msg.livre ? msg.livre.titre : '-') : '') + ' → onglet ' + (ongletVivant() ? 'ouvert' : 'absent') + ', cadre ' + (cadreLiseuse ? 'ouvert' : 'absent'));
   }
-  if (ongletVivant()) { try { fenetreLiseuse.postMessage(msg, location.origin); } catch (e) { /* onglet fermé */ } }
-  if (cadreLiseuse && cadreLiseuse.contentWindow) { cadreLiseuse.contentWindow.postMessage(msg, location.origin); }
+  if (ongletVivant()) { try { fenetreLiseuse.postMessage(msg, origineLiseuse()); } catch (e) { /* onglet fermé */ } }
+  if (cadreLiseuse && cadreLiseuse.contentWindow) { cadreLiseuse.contentWindow.postMessage(msg, origineLiseuse()); }
 }
 // Présentation à l'onglet comme relais (utile si cet Espace Lecteur a été rechargé depuis l'ouverture de l'onglet),
 // répétée jusqu'à la réponse liseuseRelaisOk, au plus 15 secondes.
@@ -989,11 +999,11 @@ function presenterRelais() {
   minuteriePresentation = setInterval(function () {
     essais += 1;
     if (!ongletVivant() || essais > 30) { clearInterval(minuteriePresentation); return; }
-    try { fenetreLiseuse.postMessage({ type: 'liseuseRelais' }, location.origin); } catch (e) { /* onglet fermé */ }
+    try { fenetreLiseuse.postMessage({ type: 'liseuseRelais' }, origineLiseuse()); } catch (e) { /* onglet fermé */ }
   }, 500);
 }
 function ouvrirOngletLiseuse(livreId) {
-  var adresse = 'liseuse.html?onglet=1&' + (etat.demoEditeur ? 'demo=1&' : '') + (livreId ? 'livre=' + encodeURIComponent(livreId) + '&' : '') + 'trace=' + SESSION_TRACE + '&v=' + Date.now();
+  var adresse = adresseDeLiseuse('onglet=1&' + (etat.demoEditeur ? 'demo=1&' : '') + (livreId ? 'livre=' + encodeURIComponent(livreId) + '&' : '') + 'trace=' + SESSION_TRACE + '&v=' + Date.now());
   // Nom unique : un onglet déjà ouvert sous un même nom serait rechargé en arrière-plan, sans venir devant (Chrome,
   // ouverture depuis un cadre), et le clic semblerait sans effet. L'onglet de la liseuse ouvert plus tôt est fermé.
   if (ongletVivant()) { try { fenetreLiseuse.close(); } catch (e) { /* onglet déjà fermé */ } }
@@ -1003,7 +1013,8 @@ function ouvrirOngletLiseuse(livreId) {
   if (!w) { return false; }
   fenetreLiseuse = w;
   try { w.focus(); } catch (e) { /* le navigateur garde la main */ }
-  presenterRelais();
+  // PROD : l'onglet du sous-domaine est une page principale, il se connecte lui-même à Wix et ne passe pas par ce relais.
+  if (!liseuseProd()) { presenterRelais(); }
   return true;
 }
 function etatPleinLiseuse(refuse) {
@@ -1063,7 +1074,7 @@ function ouvrirLiseuse(livreId) {
   f.className = 'cadre-liseuse';
   f.title = 'La liseuse TBL';
   f.setAttribute('allow', 'fullscreen');
-  f.src = 'liseuse.html?cadre=1&' + (etat.demoEditeur ? 'demo=1&' : '') + (livreId ? 'livre=' + encodeURIComponent(livreId) + '&' : '') + 'v=' + Date.now();
+  f.src = adresseDeLiseuse('cadre=1&' + (etat.demoEditeur ? 'demo=1&' : '') + (livreId ? 'livre=' + encodeURIComponent(livreId) + '&' : '') + 'v=' + Date.now());
   document.body.appendChild(f);
   document.body.classList.add('liseuse-ouverte');
   cadreLiseuse = f;
@@ -1079,7 +1090,7 @@ function fermerLiseuse() {
 document.addEventListener('fullscreenchange', surChangementPlein);
 document.addEventListener('webkitfullscreenchange', surChangementPlein);
 window.addEventListener('message', function (e) {
-  if (e.origin !== location.origin) { return; }
+  if (e.origin !== origineLiseuse()) { return; }
   var m = e.data || {};
   // Onglet de la liseuse : il ne demande que les données (ouvrir, fragments, enregistrer) ; il se ferme lui-même.
   if (fenetreLiseuse && e.source === fenetreLiseuse) {
@@ -1122,7 +1133,7 @@ function suivreOnglet() {
 function ouvrirExtraitLiseuse(choisi) {
   if (!choisi) { $('texte-choix-livre').textContent = 'Touchez d’abord le livre dont vous voulez lire l’extrait.'; return; }
   tracer('liseuse', { livre: 'extrait : ' + choisi.titre });
-  var adresse = 'liseuse.html?onglet=1&extrait=' + encodeURIComponent(choisi.id) + '&v=' + Date.now();
+  var adresse = adresseDeLiseuse('onglet=1&extrait=' + encodeURIComponent(choisi.id) + '&v=' + Date.now());
   if (ongletVivant()) { try { fenetreLiseuse.close(); } catch (e) { /* onglet déjà fermé */ } }
   var w = null;
   try { w = window.open(adresse, 'liseuse-tbl-' + Date.now()); } catch (e) { w = null; }
@@ -1133,7 +1144,7 @@ function ouvrirExtraitLiseuse(choisi) {
   } else {
     $('texte-choix-livre').textContent = 'Le navigateur a bloqué le nouvel onglet : l’extrait s’ouvre ici.';
     ouvrirLiseuse('');
-    if (cadreLiseuse) { cadreLiseuse.src = 'liseuse.html?cadre=1&extrait=' + encodeURIComponent(choisi.id) + '&v=' + Date.now(); }
+    if (cadreLiseuse) { cadreLiseuse.src = adresseDeLiseuse('cadre=1&extrait=' + encodeURIComponent(choisi.id) + '&v=' + Date.now()); }
   }
 }
 $('vue-livres').addEventListener('click', function () { changerVue('livres'); });
@@ -1154,7 +1165,7 @@ $('btn-liseuse').addEventListener('click', function () {
     // Nouvel onglet ; si le navigateur le bloque, la liseuse s'ouvre par-dessus l'Espace Lecteur, en plein écran.
     if (ouvrirOngletLiseuse(choisi ? choisi.id : '')) {
       $('texte-choix-livre').textContent = 'La liseuse s’ouvre dans un nouvel onglet…';
-      suivreOnglet();
+      if (!liseuseProd()) { suivreOnglet(); }
     } else {
       $('texte-choix-livre').textContent = 'Le navigateur a bloqué le nouvel onglet : la liseuse s’ouvre ici.';
       traceLiseuse('Onglet bloqué : liseuse ouverte dans le cadre de secours');
