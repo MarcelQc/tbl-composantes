@@ -1574,9 +1574,6 @@ select:focus { outline: none; border-color: var(--accent); }
 .fa-grille tbody tr:hover td { background: var(--tbl-blue-soft); }
 .fa-grille tbody tr.fa-ligne { cursor: pointer; }
 .fa-grille tbody tr.fa-choisie td { background: var(--tbl-blue-soft); box-shadow: inset 0 1px 0 var(--tbl-blue), inset 0 -1px 0 var(--tbl-blue); }
-.btn.fa-rouge { background: var(--tbl-accent); border-color: var(--tbl-accent); color: #fff; font-weight: 700; }
-.btn.fa-rouge:hover:not(:disabled) { filter: brightness(1.1); }
-.btn.fa-rouge:disabled { opacity: 0.45; cursor: not-allowed; }
 .fa-grille td.fa-num { color: var(--tbl-ok); font-weight: 700; }
 .fa-act { white-space: nowrap; text-align: right; }
 .fa-act .btn, .fa-act .fa-icone { margin-left: 6px; }
@@ -1711,8 +1708,8 @@ select:focus { outline: none; border-color: var(--accent); }
 .rencontre-status.terminee, .pbi-statut.termine { background: var(--tbl-ok); color: var(--tbl-on-ok); }
 .rencontre-status.a-venir, .pbi-statut.nouveau { background: var(--tbl-blue); color: var(--tbl-on-blue); }
 /* Boutons : secondaires en bleu, principal avec lueur */
-.btn:not(.btn-primary):not(.fa-danger):not(.fa-valide):not(.fa-rouge) { border-color: var(--tbl-blue); color: var(--tbl-blue); background: var(--tbl-paper); }
-.btn:not(.btn-primary):not(.fa-danger):not(.fa-valide):not(.fa-rouge):hover:not(:disabled) { background: var(--tbl-blue-soft); border-color: var(--tbl-blue); }
+.btn:not(.btn-primary):not(.fa-danger):not(.fa-valide) { border-color: var(--tbl-blue); color: var(--tbl-blue); background: var(--tbl-paper); }
+.btn:not(.btn-primary):not(.fa-danger):not(.fa-valide):hover:not(:disabled) { background: var(--tbl-blue-soft); border-color: var(--tbl-blue); }
 .btn-primary { box-shadow: var(--tbl-glow-accent); }
 .btn-primary:disabled { box-shadow: none; }
 input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outline: none; box-shadow: 0 0 0 2px var(--tbl-blue-soft); }
@@ -1762,7 +1759,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=3f5e371 · 2026-12-05 11:40"></script>
+<script src="paiement-stripe.js?v=843963f · 2026-12-05 11:45"></script>
 <script>
 (function () {
   'use strict';
@@ -4507,6 +4504,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     var l = fa.liste.factures.filter(function (x) { return x.id === fa.selection; })[0] || null;
     bouton.textContent = 'Rembourser' + (l ? ' ' + l.numero : '');
     bouton.disabled = !(l && l.remboursable);
+    bouton.classList.toggle('btn-primary', !bouton.disabled);   // rouge, comme Nouvelle facture, quand le remboursement est possible
     var raison = 'Choisissez une facture payée dans la liste.';
     if (l && !l.remboursable) {
       raison = l.statut === 'remboursee' ? 'Cette facture est déjà remboursée.'
@@ -4545,6 +4543,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       '<label for="fa-montant-remb" style="display:block;margin-top:10px"><strong>Montant à rembourser</strong> (taxes comprises)</label>' +
       '<input type="text" inputmode="decimal" id="fa-montant-remb" value="' + (d.total / 100).toFixed(2).replace('.', ',') + '" style="width:140px;margin-top:4px;text-align:right">' +
       '<p id="fa-remb-erreur" style="margin:6px 0 0;color:#ff9aa1" hidden></p>' +
+      '<div id="fa-remb-repart" style="margin-top:8px"></div>' +
       '<p style="margin:8px 0 0;opacity:.8">Le remboursement est fait par une note de crédit Stripe, sur la carte de l’auteur. <strong>Une facture ne se rembourse qu’une fois</strong>, même pour un montant partiel.' + (l.service === 'vedette' ? ' Les places de la Mise en vedette doivent d’abord être retirées dans l’EDV.' : '') + '</p>';
     var promesse = window.TblPaiement.choisir({
       titre: 'Rembourser la facture ' + d.numero,
@@ -4554,15 +4553,29 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     });
     var champ = corps.querySelector('#fa-montant-remb');
     var ok = document.querySelector('#tbl-paiement .tp-btn:not(.tp-sec)');
+    // Répartition au prorata du montant : chaque ligne de la facture au même pourcentage (Stripe recalcule la TPS et la TVQ au cent près).
+    function majRepartition(c) {
+      var z = corps.querySelector('#fa-remb-repart');
+      if (c === null || d.sousTotal === null || d.tps === null || d.tvq === null) { z.innerHTML = ''; return; }
+      if (c === d.total) { z.innerHTML = '<div style="opacity:.8">Remboursement complet : services, frais de service, TPS et TVQ sont tous remboursés.</div>'; return; }
+      var q = c / d.total;
+      var tps = Math.round(d.tps * q), tvq = Math.round(d.tvq * q), frais = Math.round((d.frais || 0) * q);
+      var services = c - frais - tps - tvq;
+      function r(lib, cents) { return '<tr><td>' + lib + '</td><td style="text-align:right;white-space:nowrap">' + faArgent(cents) + '</td></tr>'; }
+      z.innerHTML = '<div style="opacity:.8;margin-bottom:2px">Répartition du remboursement, au prorata (' + (q * 100).toFixed(1).replace('.', ',') + ' %) :</div>' +
+        '<table style="border-collapse:collapse"><tbody>' + r('Services', services) + (d.frais ? r('Frais de service', frais) : '') + r('TPS', tps) + r('TVQ', tvq) + '</tbody></table>';
+    }
     function montantValide() {
       var c = faEnCents(champ.value);
       var mal = c === null || c < 1 || c > d.total;
       var e = corps.querySelector('#fa-remb-erreur');
       e.hidden = !mal; e.textContent = mal ? 'Le montant doit être entre 0,01 $ et ' + faArgent(d.total) + '.' : '';
+      majRepartition(mal ? null : c);
       if (ok) { ok.disabled = mal; ok.style.opacity = mal ? '.45' : ''; ok.textContent = 'Rembourser' + (mal ? '' : ' ' + faArgent(c)); }
       return mal ? null : c;
     }
     champ.addEventListener('input', montantValide);
+    montantValide();
     champ.select();
     var choix = await promesse;
     if (choix !== 'oui') return;
@@ -4589,7 +4602,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     var ar = r.aRecevoir;
     content.innerHTML =
       '<div class="fa-haut"><h1>Documents</h1><div class="fa-haut-boutons">' +
-        '<button class="btn fa-rouge" id="fa-rembourser" disabled>Rembourser</button>' +
+        '<button class="btn" id="fa-rembourser" disabled>Rembourser</button>' +
         '<button class="btn btn-primary" id="fa-nouvelle">Nouvelle facture</button>' +
       '</div></div>' +
       '<div class="fa-cartes">' +
