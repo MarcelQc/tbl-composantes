@@ -1757,7 +1757,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=4cbe4dd · 2026-12-05 10:40"></script>
+<script src="paiement-stripe.js?v=dd45696 · 2026-12-05 11:17"></script>
 <script>
 (function () {
   'use strict';
@@ -4472,6 +4472,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       if (l.modifiable) {
         actions += '<button class="btn btn-sm" data-act="modifier" data-id="' + esc(l.id) + '">Modifier</button>';
       }
+      if (l.remboursable) {
+        actions += '<button class="btn btn-sm fa-danger" data-act="rembourser" data-id="' + esc(l.id) + '">Rembourser</button>';
+      }
       if (l.statut === 'apayer') {
         actions += '<button class="btn btn-sm fa-danger" data-act="annuler" data-id="' + esc(l.id) + '">Annuler</button>';
       }
@@ -4480,7 +4483,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
         '<td>' + esc(l.auteurNom) + '</td>' +
         '<td><span class="fa-prov" title="' + esc(FA_PROVENANCES[l.provenance] || l.service) + '">' + esc(l.provenance) + '</span></td>' +
         '<td>' + esc(l.date ? formatDateLongue(l.date) : '') + '</td>' +
-        '<td><span class="fa-badge fa-' + esc(l.statut) + '">' + esc(FA_STATUTS[l.statut] || l.statutTexte) + '</span></td>' +
+        '<td><span class="fa-badge fa-' + esc(l.statut) + '">' + esc(FA_STATUTS[l.statut] || l.statutTexte) + '</span>' + (l.rembourseeLe ? '<div class="fa-aide">le ' + esc(formatDateLongue(l.rembourseeLe)) + '</div>' : '') + '</td>' +
         '<td class="fa-num">' + faArgent(l.total) + '</td>' +
         '<td class="fa-act">' + actions + '</td>' +
       '</tr>';
@@ -4533,6 +4536,23 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       if (act === 'voir' || act === 'telecharger') { faOuvrirPdf(ligne.id, act === 'voir' ? 'voir' : 'telecharger'); return; }
       if (act === 'modifier') { fa.modifier = ligne.id; location.hash = '#facturation'; return; }
       if (act === 'encaisser') { faEncaisser(ligne.id, faArgent(ligne.total), b, function () { renderTab('documents'); }, null); return; }
+      if (act === 'rembourser') {
+        window.TblPaiement.choisir({
+          titre: 'Rembourser la facture ' + ligne.numero + ' ?',
+          corps: 'Les ' + faArgent(ligne.total) + ' de ' + ligne.auteurNom + ' seront remboursés en entier sur sa carte, par une note de crédit Stripe qui inclut la TPS et la TVQ. La facture passera à Remboursée. On ne peut pas rembourser deux fois la même facture.' + (ligne.service === 'vedette' ? ' Les places de la Mise en vedette doivent d’abord être retirées dans l’EDV.' : ''),
+          boutons: [{ id: 'non', libelle: 'Ne pas rembourser' }, { id: 'oui', libelle: 'Rembourser ' + faArgent(ligne.total), principal: true }],
+          ancre: b
+        }).then(function (choix) {
+          if (choix !== 'oui') return;
+          b.disabled = true;
+          appeler('rembourserFactureAdmin', { transactionId: ligne.id }).then(function (r) {
+            if (!r || r.ok === false) { b.disabled = false; alert((r && r.message) || 'Le remboursement n’a pas pu être fait.'); return; }
+            alert('Facture ' + r.numero + ' remboursée : ' + faArgent(r.montant) + (r.noteCredit ? ' (note de crédit ' + r.noteCredit + ')' : '') + '.');
+            renderTab('documents');
+          }).catch(function (e) { b.disabled = false; alert(e.message); });
+        });
+        return;
+      }
       if (act === 'annuler') {
         window.TblPaiement.choisir({
           titre: 'Annuler la facture ' + ligne.numero + ' ?',
