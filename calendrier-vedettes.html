@@ -304,12 +304,13 @@ body.sans-donnees .vitrine,body.sans-donnees .mise,body.sans-donnees #b-defauts{
   </div>
 </div>
 
+<script src="paiement-stripe.js?v=e652918 · 2026-12-05 07:44"></script>
 <script>
 // ===== Version publiée =====
-// aeb54ab · 2026-12-03 16:19 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
+// e652918 · 2026-12-05 07:44 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
 // et date, heure du Québec). Permet de vérifier que la version en ligne est bien la dernière (et non une copie
 // en cache). Ligne visible pour les administrateurs seulement ; numéro dans la console pour tous.
-var VERSION_TBL = 'aeb54ab · 2026-12-03 16:19';
+var VERSION_TBL = 'e652918 · 2026-12-05 07:44';
 // Version publiée : « hash · AAAA-MM-JJ HH:MM ». Administrateur : les deux ; auteur : la date et l'heure seulement
 // (demande de Marcel du 24 octobre 2026).
 function texteVersion(admin) {
@@ -328,7 +329,7 @@ function afficherVersion(admin) {
 }
 
 // ===== Calcul de la facture (mêmes règles que calculerFacture, livres-textes.js) =====
-var PRIX_SEMAINE = 2500; // cents
+var PRIX_SEMAINE = 2500; // cents ; remplacé par le prix du catalogue Stripe (prixSemaine) à chaque envoi des données
 var TAUX_FRAIS = 0.05, TAUX_TPS = 0.05, TAUX_TVQ = 0.09975;
 function facture(nbSemaines, gratuit) {
   var sousTotal = nbSemaines * PRIX_SEMAINE;
@@ -342,6 +343,9 @@ function argent(c) {
   var s = (Math.abs(c) / 100).toFixed(2).replace('.', ',');
   return (c < 0 ? '-' : '') + s + ' $';
 }
+// « 25 $ » ou « 25,50 $ » : sans décimales quand le montant est rond.
+function argentCourt(c) { return c % 100 === 0 ? (c / 100) + ' $' : argent(c); }
+function texteTarif() { return argentCourt(PRIX_SEMAINE) + ' par semaine (' + argent(facture(1, false).total) + ' avec les frais de service et les taxes)'; }
 
 // ===== Semaines : lundi au dimanche, heure du Québec =====
 var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -570,7 +574,7 @@ function rendrePanneau() {
   var t = document.getElementById('total');
   t.textContent = '';
   function ligne(nom, val, cls) { var d = el('div', cls); d.appendChild(el('span', null, nom)); d.appendChild(el('span', null, argent(val))); t.appendChild(d); }
-  ligne(n + ' semaine' + (n > 1 ? 's' : '') + ' × 25,00 $', f.sousTotal);
+  ligne(n + ' semaine' + (n > 1 ? 's' : '') + ' × ' + argent(PRIX_SEMAINE), f.sousTotal);
   ligne('Frais de service (5 %)', f.frais);
   if (f.gratuite) { ligne(etat.admin ? 'Gratuité (réservation de TBL)' : 'Gratuité (services offerts)', f.gratuite, 'gratuite'); }
   ligne('TPS', f.tps);
@@ -908,8 +912,8 @@ function rendreTout() {
   var promo = etat.nbPlaces === 1;
   document.getElementById('titre-service').textContent = promo ? 'Courriel promotionnel' : 'Mise en vedette';
   document.getElementById('texte-service').textContent = promo
-    ? 'Un seul courriel promotionnel par semaine pour tout le site, qui présente votre livre : 25 $ par semaine (30,18 $ avec les frais de service et les taxes).'
-    : 'Votre livre dans la vitrine de la page d\'accueil et dans le carrousel pendant une semaine, pour 25 $ par semaine (30,18 $ avec les frais de service et les taxes).';
+    ? 'Un seul courriel promotionnel par semaine pour tout le site, qui présente votre livre : ' + texteTarif() + '.'
+    : 'Votre livre dans la vitrine de la page d\'accueil et dans le carrousel pendant une semaine, pour ' + texteTarif() + '.';
   rendrePanneau();
   rendreSemaines();
   rendreDefauts();
@@ -967,6 +971,9 @@ function reserver() {
   if (approbation && demandeEnAttente(etat.auteurId)) { message('Une demande attend déjà l\'approbation de TBL. Vous pourrez en faire une autre quand elle sera traitée.', 'mal'); return; }
   var gratuit = etat.gratuit || etat.admin;
   var choix = etat.choix.slice();
+  // Auteur payant : la fenêtre de paiement s'ouvre tout de suite, à la hauteur du bouton ; le formulaire de carte y
+  // arrive quand le serveur a préparé la facture (message tbl-vedette:paiement).
+  if (EN_WIX && !gratuit) { fermerFenetrePaiement(); paiementParams = {}; paiementDemarre = false; fenetrePaiement = ouvrirFenetrePaiement(argent(facture(choix.length, false).total)); }
   envoyer('tbl-vedette:reserver', { choix: choix });
   if (EN_WIX) {
     // La page Wix répond par de nouvelles données (et ouvre la fenêtre de paiement pour un auteur payant).
@@ -976,6 +983,56 @@ function reserver() {
     return;
   }
 
+}
+
+// ===== Paiement par facture Stripe (paiement-stripe.js) =====
+// Les appels « statut » et « annuler » de la fenêtre passent par la page Wix (tbl-vedette:appel / :reponse).
+var fenetrePaiement = null, paiementParams = {}, paiementDemarre = false;
+var attentes = {}, numeroAppel = 0;
+function appeler(action, params, delai) {
+  return new Promise(function (ok) {
+    numeroAppel += 1;
+    var id = numeroAppel;
+    attentes[id] = ok;
+    envoyer('tbl-vedette:appel', { action: action, params: params || {}, id: id });
+    setTimeout(function () { if (attentes[id]) { delete attentes[id]; ok({ ok: false, statut: 'erreur', delai: true }); } }, delai || 20000);
+  });
+}
+function recharger() { envoyer('tbl-vedette:recharger'); }
+function fermerFenetrePaiement() {
+  if (fenetrePaiement) { try { fenetrePaiement.fermer(); } catch (e) { /* déjà fermée */ } }
+  fenetrePaiement = null; paiementDemarre = false;
+}
+function ouvrirFenetrePaiement(totalAffiche) {
+  if (!window.TblPaiement) { return null; }
+  return window.TblPaiement.ouvrir({
+    appeler: appeler,
+    params: paiementParams,
+    totalAffiche: totalAffiche,
+    ancre: document.getElementById('b-reserver'),
+    retour: 'https://www.editionstbl.ca/miseenvedette',
+    textes: {
+      reussi: 'Merci ! Votre facture est payée et vos semaines sont réservées.',
+      reussiSub: 'Votre facture est dans l’onglet Documents de l’Espace Auteurs. Un courriel de confirmation vous est aussi envoyé.',
+      fermerSansPayer: 'La facture sera annulée et les places seront libérées. Vous pourrez les choisir de nouveau.',
+      annulee: 'Cette facture a été annulée et les places sont libérées. Choisissez vos semaines de nouveau.',
+      delai: 'Nous n’avons pas encore reçu la confirmation du paiement. Si vous avez payé, vos semaines seront réservées sous peu et vous recevrez un courriel.'
+    },
+    estAnnule: function (r) { return r.statut === 'annule'; },
+    surReussi: function () { fenetrePaiement = null; paiementDemarre = false; recharger(); message('Paiement réussi : vos semaines sont réservées.', 'ok'); },
+    surAnnulee: function () { fenetrePaiement = null; paiementDemarre = false; recharger(); message('Facture annulée : les places sont libérées.', 'ok'); },
+    surFin: function (r) { if (r && r.statut === 'annule') { fenetrePaiement = null; paiementDemarre = false; recharger(); } },
+    trace: function (t) { console.log('[EDV paiement] ' + t); }
+  });
+}
+// Réponse du serveur à la réservation d'un auteur payant : formulaire de carte Stripe.
+function recevoirPaiement(m) {
+  if (!m || !m.secretPaiement && !m.lienPaiement) { fermerFenetrePaiement(); return; }
+  paiementParams.demande = m.demande;
+  paiementDemarre = true;
+  if (fenetrePaiement) { fenetrePaiement.demarrer(m); return; }
+  // Script de paiement absent : la page de la facture Stripe, en secours.
+  if (m.lienPaiement) { window.open(m.lienPaiement, '_blank', 'noopener'); }
 }
 
 // ===== Chrono de retenue : 5 minutes pour payer, sinon les places sont libérées =====
@@ -995,6 +1052,13 @@ function majChrono() {
   }
   var miennes = mesRetenues();
   var boite = document.getElementById('chrono');
+  // Retenue terminée avec la fenêtre de paiement ouverte : la facture est annulée (le serveur la relit : payée entre-temps,
+  // elle est confirmée) et la fenêtre fermée.
+  if (miennesEchues && fenetrePaiement && paiementDemarre) {
+    var params = paiementParams;
+    fermerFenetrePaiement();
+    appeler('annuler', params, 30000).then(recharger);
+  }
   if (!miennes.length) {
     boite.hidden = true;
     clearInterval(minuterie); minuterie = null;
@@ -1029,6 +1093,7 @@ window.addEventListener('message', function (e) {
     if (m.statut !== 'ok') { afficherEtatPage(m.statut); return; }
     afficherEtatPage(null);
     etat.admin = !!m.estAdmin; etat.gratuit = !!m.gratuit; etat.auteurId = m.auteur ? m.auteur.id : null;
+    if (m.prixSemaine) { PRIX_SEMAINE = m.prixSemaine; }
     etat.limite = m.limite || null; etat.maxChoix = m.maxChoix || null; etat.gratuitJusqua = m.gratuitJusqua || null;
     // Les semaines passées (avant le lundi de la semaine en cours) sont ignorées.
     var cetteSemaine = iso(lundi(aujourdhuiQuebec()));
@@ -1036,7 +1101,13 @@ window.addEventListener('message', function (e) {
     etat.reservations = (m.reservations || []).filter(function (r) { return r.semaine >= cetteSemaine; });
     etat.nbPlaces = m.nbPlaces || 4; etat.choix = [];
     rendreTout();
+  } else if (m.type === 'tbl-vedette:paiement') {
+    recevoirPaiement(m);
+  } else if (m.type === 'tbl-vedette:reponse') {
+    if (attentes[m.id]) { var suite = attentes[m.id]; delete attentes[m.id]; suite(m.data || { ok: false, statut: 'erreur' }); }
   } else if (m.type === 'tbl-vedette:message') {
+    // Réservation refusée alors que la fenêtre de paiement attendait sa facture : elle se ferme.
+    if (fenetrePaiement && !paiementDemarre && m.classe === 'mal') { fermerFenetrePaiement(); }
     message(m.texte || '', m.classe || '');
   } else if (m.type === 'tbl-vedette:config') {
     surConfig(m, false);
