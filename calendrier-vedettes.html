@@ -304,13 +304,13 @@ body.sans-donnees .vitrine,body.sans-donnees .mise,body.sans-donnees #b-defauts{
   </div>
 </div>
 
-<script src="paiement-stripe.js?v=e652918 · 2026-12-05 07:44"></script>
+<script src="paiement-stripe.js?v=7d77995 · 2026-12-05 08:41"></script>
 <script>
 // ===== Version publiée =====
-// e652918 · 2026-12-05 07:44 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
+// 7d77995 · 2026-12-05 08:41 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
 // et date, heure du Québec). Permet de vérifier que la version en ligne est bien la dernière (et non une copie
 // en cache). Ligne visible pour les administrateurs seulement ; numéro dans la console pour tous.
-var VERSION_TBL = 'e652918 · 2026-12-05 07:44';
+var VERSION_TBL = '7d77995 · 2026-12-05 08:41';
 // Version publiée : « hash · AAAA-MM-JJ HH:MM ». Administrateur : les deux ; auteur : la date et l'heure seulement
 // (demande de Marcel du 24 octobre 2026).
 function texteVersion(admin) {
@@ -1009,7 +1009,9 @@ function ouvrirFenetrePaiement(totalAffiche) {
     appeler: appeler,
     params: paiementParams,
     totalAffiche: totalAffiche,
-    ancre: document.getElementById('b-reserver'),
+    // Le bouton Réserver est en bas d'une colonne haute : la fenêtre partirait sous l'écran. Elle s'ouvre donc à la hauteur du
+    // panneau « Semaines choisies », juste au-dessus (essai du 5 décembre 2026).
+    ancre: document.getElementById('liste-choix').parentNode,
     retour: 'https://www.editionstbl.ca/miseenvedette',
     textes: {
       reussi: 'Merci ! Votre facture est payée et vos semaines sont réservées.',
