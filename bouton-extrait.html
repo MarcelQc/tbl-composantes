@@ -15,8 +15,8 @@
     1. ?livre= ; 2. message de la page { type:'tbl-livre', livre:{ _id, cle } } (même protocole que
     livre-section1.html) ; 3. message { type:'tbl-page', url } ; 4. adresse de la page hôte (quand Wix la laisse
     lire) ; 5. ?page=/chemin pour essayer en local.
-  Adresse du bouton : TBLLiseuse.conducteur (liseuse-adresse.js), soit https://www.editionstbl.ca/laliseuse?extrait=<id>&retour=… ;
-  la page Laliseuse choisit DEV ou PROD (DEV002). Le lecteur ne voit jamais l'adresse GitHub. Mis à jour le 6 décembre 2026.
+  Adresse du bouton : directe, par TBLLiseuse.adresse (liseuse-adresse.js) : sous-domaine PROD par défaut ; GitHub Pages si la
+  page Wix envoie dev:true (clé DEV002). Pas de page intermédiaire. Mis à jour le 6 décembre 2026.
   Livre non reconnu dans Wix : le bouton se cache. Ouvert hors du site (essai local), il montre le premier livre.
 -->
 <div class="tbl-bouton-extrait-wrap" id="tbl-bouton-extrait-wrap">
@@ -40,7 +40,7 @@
     <span id="tbl-bouton-extrait-texte"></span>
   </a>
 </div>
-<script src="liseuse-adresse.js?v=8ed1381 · 2026-12-06 08:50"></script>
+<script src="liseuse-adresse.js?v=cb7570c · 2026-12-06 09:00"></script>
 <script>
   const tblBoutonExtraitData = {
     label: "Liseuse TBL - Extrait",
@@ -64,6 +64,14 @@
     const dansCadre = window.parent !== window;
     let rang = 99;
     let trouve = false;
+    // Adresse directe de la liseuse, posée dès que le livre est connu : PROD (sous-domaine) par défaut, GitHub Pages
+    // seulement si la page Wix dit que la personne est sur DEV002 (message { type:'tbl-livre', dev:true }). Aucun détour.
+    let dev = false;
+    let courant = null;
+    function poserAdresse() {
+      if (!courant) { return; }
+      bouton.href = TBLLiseuse.adresse({ dev: dev, extrait: courant.livre.id, retour: courant.retour });
+    }
 
     document.getElementById('tbl-bouton-extrait-texte').textContent = (params.get('texte') || D.label).slice(0, 60);
     if (params.get('pleine') === '1') { document.getElementById('tbl-bouton-extrait-wrap').classList.add('pleine'); }
@@ -85,8 +93,8 @@
     function montrer(livre, pageUrl, source) {
       const surLeSite = /^https:\/\/(www\.)?editionstbl\.ca\//i.test(pageUrl || '');
       const retour = surLeSite ? pageUrl : (livre.chemins[0] ? D.site + livre.chemins[0] : '');
-      // Adresse unique : la page Wix « Laliseuse » (conducteur) envoie en DEV (GitHub) ou en PROD (sous-domaine) selon DEV002.
-      bouton.href = TBLLiseuse.conducteur({ extrait: livre.id, retour: retour });
+      courant = { livre: livre, retour: retour };
+      poserAdresse();
       bouton.title = 'Lire gratuitement le début de « ' + livre.titre + ' »';
       bouton.classList.remove('attente');
       bouton.hidden = false;
@@ -101,6 +109,7 @@
 
     window.addEventListener('message', function (e) {
       const d = e.data || {};
+      if (d.type === 'tbl-dev' || (d.type === 'tbl-livre' && typeof d.dev === 'boolean')) { dev = d.dev === true; poserAdresse(); }
       if (d.type === 'tbl-livre' && d.livre) {
         proposer(2, parIdentifiant(d.livre._id) || parIdentifiant(d.livre.cle) || (d.livre.extrait && parIdentifiant(d.livre.extrait.liseuse)), d.url || '', 'message tbl-livre');
       } else if (d.type === 'tbl-page' && d.url) {
