@@ -1406,7 +1406,7 @@ select:focus { outline: none; border-color: var(--accent); }
 .lt-adresse-titre { margin: 8px 0 2px; color: var(--tbl-muted); font-size: 0.88rem; }
 .lt-adresse { margin: 0 0 10px; padding: 8px 10px; border-radius: 8px; background: var(--tbl-paper-2); border: 1px solid var(--tbl-line); font-family: Consolas, monospace; font-size: 0.85rem; word-break: break-all; }
 .lt-adresse.mal { color: var(--rouge-texte, #ff8a8f); }
-.btn.lt-actif { background: var(--tbl-blue); border-color: var(--tbl-blue); color: #fff; }
+.btn.lt-actif, .btn.lt-actif:hover:not(:disabled) { background: var(--tbl-accent); border-color: var(--tbl-accent); color: #fff; font-weight: 600; }
 .lt-badge-ok { background: var(--tbl-ok); color: #0c1a12; }
 .lt-badge-alerte { background: var(--tbl-orange); color: #1d1100; }
 .lt-badge-erreur { background: var(--tbl-accent); color: #fff; }
@@ -1778,8 +1778,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=26ac23d · 2026-12-06 07:40"></script>
-<script src="liseuse-adresse.js?v=26ac23d · 2026-12-06 07:40"></script>
+<script src="paiement-stripe.js?v=66d807e · 2026-12-06 07:52"></script>
+<script src="liseuse-adresse.js?v=66d807e · 2026-12-06 07:52"></script>
 <script>
 (function () {
   'use strict';
@@ -1787,9 +1787,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     26ac23d · 2026-12-06 07:40 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     66d807e · 2026-12-06 07:52 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = '26ac23d · 2026-12-06 07:40';
+  var VERSION_TBL = '66d807e · 2026-12-06 07:52';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
