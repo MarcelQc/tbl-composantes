@@ -1778,8 +1778,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=724f1cd · 2026-12-06 08:03"></script>
-<script src="liseuse-adresse.js?v=724f1cd · 2026-12-06 08:03"></script>
+<script src="paiement-stripe.js?v=39c88f4 · 2026-12-06 08:24"></script>
+<script src="liseuse-adresse.js?v=39c88f4 · 2026-12-06 08:24"></script>
 <script>
 (function () {
   'use strict';
@@ -1787,9 +1787,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     724f1cd · 2026-12-06 08:03 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     39c88f4 · 2026-12-06 08:24 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = '724f1cd · 2026-12-06 08:03';
+  var VERSION_TBL = '39c88f4 · 2026-12-06 08:24';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -2980,6 +2980,42 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     el.textContent = invalide ? 'partnerId invalide (chiffres seulement).' : (c.livre ? ltAdresse() : 'Choisissez un livre.');
     el.className = 'lt-adresse' + (invalide ? ' mal' : '');
     document.getElementById('lt-ouvrir').disabled = !c.livre || !!invalide;
+    var cond = document.getElementById('lt-conducteur');
+    cond.textContent = invalide ? '' : (c.livre ? ltConducteur() : 'Choisissez un livre.');
+    document.getElementById('lt-copier').disabled = !c.livre || !!invalide;
+    document.getElementById('lt-ouvrir-conducteur').disabled = !c.livre || !!invalide;
+  }
+
+  // URL du conducteur (page Laliseuse) que le programmeur colle sur un bouton ou une image en mode création : elle
+  // choisit seule DEV ou PROD selon DEV002.
+  function ltConducteur() {
+    var c = ltChoix();
+    var o = { partnerid: c.partnerid };
+    if (c.type === 'livre') o.livre = c.livre; else o.extrait = c.livre;
+    return TBLLiseuse.conducteur(o);
+  }
+
+  function ltCopier() {
+    var texte = ltConducteur();
+    var fini = function () { ltEtat('URL copiée : ' + texte); ltNoter('URL du conducteur copiée : ' + texte); };
+    var secours = function () {
+      var z = document.createElement('textarea');
+      z.value = texte; z.style.position = 'fixed'; z.style.opacity = '0';
+      document.body.appendChild(z); z.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(z);
+      if (ok) fini(); else ltEtat('Copie impossible : sélectionnez l’URL à la main.', true);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texte).then(fini, secours); else secours();
+  }
+
+  // Ouvre le conducteur comme le ferait un bouton du site : la page Wix redirige vers DEV ou PROD selon DEV002.
+  function ltOuvrirConducteur() {
+    var adresse = ltConducteur();
+    var w = null;
+    try { w = window.open(adresse, 'liseuse-conducteur-' + Date.now()); } catch (e) { w = null; }
+    ltNoter('Conducteur · ' + (lt.dev ? 'DEV' : 'PROD') + ' attendu · ' + adresse + ' · ' + (w ? 'onglet ouvert' : 'onglet BLOQUÉ par le navigateur'));
+    if (!w) ltEtat('Le navigateur a bloqué le nouvel onglet.', true);
   }
 
   function ltAfficherMode() {
@@ -3107,7 +3143,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
         '<label>partnerId<select id="lt-partner"><option value="">(aucun)</option></select></label>' +
         '<label id="lt-partner-libre-zone" hidden>Autre code<input type="text" id="lt-partner-libre" inputmode="numeric" maxlength="6" placeholder="ex. 205"></label>' +
       '</div>' +
-      '<p class="lt-adresse-titre">Adresse qui sera ouverte :</p><p class="lt-adresse" id="lt-adresse"></p>' +
+      '<p class="lt-adresse-titre">Adresse qui sera ouverte par ce bouton :</p><p class="lt-adresse" id="lt-adresse"></p>' +
+      '<p class="lt-adresse-titre"><strong>URL à utiliser sur un bouton ou une image</strong> (mode création Wix, choisit seule DEV ou PROD) :</p><p class="lt-adresse" id="lt-conducteur"></p>' +
+      '<div class="bd-barre"><button class="btn" type="button" id="lt-copier" disabled>Copier l’URL</button>' +
+        '<button class="btn" type="button" id="lt-ouvrir-conducteur" disabled>Essayer cette URL</button></div>' +
       '<div class="bd-barre">' +
         '<button class="btn btn-primary" type="button" id="lt-ouvrir" disabled>Ouvrir la liseuse</button>' +
         '<button class="btn" type="button" id="lt-verifier">Vérifier les appels</button>' +
@@ -3123,6 +3162,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     document.getElementById('lt-mode-prod').addEventListener('click', function () { ltBasculer(false); });
     document.getElementById('lt-ouvrir').addEventListener('click', ltOuvrir);
     document.getElementById('lt-verifier').addEventListener('click', ltVerifier);
+    document.getElementById('lt-copier').addEventListener('click', ltCopier);
+    document.getElementById('lt-ouvrir-conducteur').addEventListener('click', ltOuvrirConducteur);
     document.getElementById('lt-partner').addEventListener('change', function () {
       document.getElementById('lt-partner-libre-zone').hidden = this.value !== '*';
       ltAfficherAdresse();
