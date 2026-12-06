@@ -92,10 +92,18 @@ h1{font-size:clamp(32px,5.2vw,58px);max-width:15em}
     </div>
   </div>
 </header>
+<script src="liseuse-adresse.js?v=82d7e85 · 2026-12-06 09:11"></script>
 <script>
 (function () {
+  // Lien « Extraits » : sous-domaine (PROD) par défaut ; GitHub Pages (DEV) si la page Wix dit que la personne est sur DEV002.
   var a = document.getElementById('liseuse-extraits');
-  if (a) { a.href = a.href + '&v=' + Date.now(); }
+  if (!a) { return; }
+  window.addEventListener('message', function (e) {
+    var m = e.data || {};
+    if (m.type !== 'tbl-dev' || typeof m.dev !== 'boolean' || !window.TBLLiseuse) { return; }
+    a.href = TBLLiseuse.adresse({ dev: m.dev, extraits: true, retour: 'https://www.editionstbl.ca/' });
+  });
+  try { window.parent.postMessage({ type: 'tbl-accueil:pret' }, '*'); } catch (err) { /* hors de Wix */ }
 })();
 </script>
 </body>

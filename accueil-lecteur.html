@@ -91,6 +91,7 @@ h1{text-shadow:0 2px 14px rgba(0,0,0,.6)}
     <a class="btn sec petit" href="https://www.editionstbl.ca/devenirauteur" target="_top">Devenir auteur TBL</a>
   </div>
 </div>
+<script src="liseuse-adresse.js?v=82d7e85 · 2026-12-06 09:11"></script>
 <script>
 // Prénom du lecteur, envoyé par le code de la page (facultatif : sans message, la salutation reste générale).
 window.addEventListener('message', function (e) {
@@ -102,8 +103,15 @@ window.addEventListener('message', function (e) {
 // La boîte se présente à la page, qui répond avec le prénom (sans réponse, la salutation reste générale).
 try { window.parent.postMessage({ type: 'tbl-accueil:pret' }, '*'); } catch (e) { /* hors de Wix */ }
 (function () {
+  // Lien « Extraits » : sous-domaine (PROD) par défaut ; GitHub Pages (DEV) si la page Wix dit que la personne est sur DEV002.
   var a = document.getElementById('liseuse-extraits');
-  if (a) { a.href = a.href + '&v=' + Date.now(); }
+  if (!a) { return; }
+  window.addEventListener('message', function (e) {
+    var m = e.data || {};
+    if (m.type !== 'tbl-dev' || typeof m.dev !== 'boolean' || !window.TBLLiseuse) { return; }
+    a.href = TBLLiseuse.adresse({ dev: m.dev, extraits: true, retour: 'https://www.editionstbl.ca/' });
+  });
+  try { window.parent.postMessage({ type: 'tbl-accueil:pret' }, '*'); } catch (err) { /* hors de Wix */ }
 })();
 </script>
 </body>
