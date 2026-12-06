@@ -1369,7 +1369,7 @@ select:focus { outline: none; border-color: var(--accent); }
 
 /* Journal du site (plan des logs du 4 novembre 2026) : fenêtre « Voir les logs », liste des fichiers du dossier
    MEDIA System/Log et texte en lecture seule. */
-#btn-logs[hidden], #btn-facturation[hidden], #btn-bd[hidden] { display: none; }
+#btn-logs[hidden], #btn-facturation[hidden], #btn-bd[hidden], #btn-liseuse-test[hidden] { display: none; }
 .modal-backdrop.logs-ouvert .modal-box { max-width: 1200px; }
 .logs-barre { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 12px; }
 .logs-barre label { color: var(--text-dim); }
@@ -1396,6 +1396,21 @@ select:focus { outline: none; border-color: var(--accent); }
 .bd-table .btn { padding: 4px 9px; font-size: 0.82rem; }
 .bd-section { margin: 14px 0 6px; font-size: 1rem; }
 .bd-table-wrap { overflow-x: auto; }
+/* Test de la liseuse */
+.lt-version { font-size: 1.15rem; font-weight: 600; margin: 4px 0; }
+.lt-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 16px; align-items: end; margin-bottom: 8px; }
+.lt-grille label, .lt-type { display: flex; flex-direction: column; gap: 4px; color: var(--tbl-muted); font-size: 0.88rem; }
+.lt-grille select, .lt-grille input[type="text"] { padding: 7px 9px; border-radius: 8px; border: 1px solid var(--tbl-line); background: var(--tbl-paper-2); color: inherit; font: inherit; }
+.lt-type { border: 1px solid var(--tbl-line); border-radius: 8px; padding: 6px 10px; margin: 0; }
+.lt-type label { flex-direction: row; align-items: center; gap: 6px; color: inherit; }
+.lt-adresse-titre { margin: 8px 0 2px; color: var(--tbl-muted); font-size: 0.88rem; }
+.lt-adresse { margin: 0 0 10px; padding: 8px 10px; border-radius: 8px; background: var(--tbl-paper-2); border: 1px solid var(--tbl-line); font-family: Consolas, monospace; font-size: 0.85rem; word-break: break-all; }
+.lt-adresse.mal { color: var(--rouge-texte, #ff8a8f); }
+.btn.lt-actif { background: var(--tbl-blue); border-color: var(--tbl-blue); color: #fff; }
+.lt-badge-ok { background: var(--tbl-ok); color: #0c1a12; }
+.lt-badge-alerte { background: var(--tbl-orange); color: #1d1100; }
+.lt-badge-erreur { background: var(--tbl-accent); color: #fff; }
+.lt-badge-neutre { background: var(--tbl-line); color: var(--tbl-muted); }
 .logs-texte {
   width: 100%;
   height: 60vh;
@@ -1738,6 +1753,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <button class="tabs-actualiser" type="button" id="btn-approbations" title="Demandes des auteurs qui attendent une action de l’équipe TBL" hidden>&#9989; Approbations <span class="com-pastille" id="nb-approbations" hidden>0</span></button>
   <button class="tabs-actualiser" type="button" id="btn-logs" title="Consulter les fichiers log du site (MEDIA, System/Log)" hidden>&#128196; Voir les logs</button>
   <button class="tabs-actualiser" type="button" id="btn-bd" title="Volume des collections Wix et des tables Supabase, sauvegarde vers Supabase" hidden>&#128451; Gestion de la BD</button>
+  <button class="tabs-actualiser" type="button" id="btn-liseuse-test" title="Essayer les appels de la liseuse en DEV ou en PROD, avec un livre et un partnerId" hidden>&#129514; Test de la liseuse</button>
 </header>
 
 <nav class="tabs" id="tabs" aria-label="Sections du tableau de bord">
@@ -1762,7 +1778,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=4211e2f · 2026-12-05 14:24"></script>
+<script src="paiement-stripe.js?v=26ac23d · 2026-12-06 07:40"></script>
+<script src="liseuse-adresse.js?v=26ac23d · 2026-12-06 07:40"></script>
 <script>
 (function () {
   'use strict';
@@ -1770,9 +1787,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     4211e2f · 2026-12-05 14:24 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     26ac23d · 2026-12-06 07:40 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = '4211e2f · 2026-12-05 14:24';
+  var VERSION_TBL = '26ac23d · 2026-12-06 07:40';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -1831,6 +1848,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       if (etat.admin) aprDemarrer(); // bouton « Approbations » et son nombre de nouvelles
       if (etat.admin) document.getElementById('btn-logs').hidden = false; // bouton « Voir les logs »
       if (etat.admin) document.getElementById('btn-bd').hidden = false; // bouton « Gestion de la BD » (aucun calcul avant le clic)
+      if (etat.admin) document.getElementById('btn-liseuse-test').hidden = false; // bouton « Test de la liseuse »
       return;
     }
     if (d.reqId) console.log('[BD iframe] reponse req#' + d.reqId, d.ok ? 'ok' : 'ERREUR', d.ok ? d.data : d.error, attentes[d.reqId] ? '' : '(plus attendue : délai dépassé ?)');
@@ -2850,7 +2868,287 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     });
   }
 
+
+  /* ===================== Test de la liseuse (6 décembre 2026) ===================== */
+  // Fenêtre de l'ADM pour essayer tous les appels de la liseuse. La règle d'adresse est celle de tout le site
+  // (Web\liseuse-adresse.js) : DEV (courriel sur DEV002) = GitHub Pages, PROD = liseuse.editionstbl.ca. L'onglet
+  // s'ouvre directement sur l'adresse finale. En DEV, cette fenêtre relaie les messages de l'onglet vers la page Wix
+  // (comme l'Espace Lecteur) ; en PROD, la liseuse se connecte seule à Wix.
+
+  var lt = {
+    dev: false, courriel: '', livres: [], partnerIds: [], versions: null,
+    fenetre: null, presentation: null, journal: [], trace: '',
+  };
+
+  function ltHeure(date) {
+    var d = date ? new Date(date) : new Date();
+    var deux = function (n) { return (n < 10 ? '0' : '') + n; };
+    return deux(d.getHours()) + ':' + deux(d.getMinutes()) + ':' + deux(d.getSeconds());
+  }
+
+  function ltEtat(texte, mal) {
+    var el = document.getElementById('lt-etat');
+    if (!el) return;
+    el.textContent = texte || '';
+    el.className = 'bd-etat' + (mal ? ' mal' : '');
+  }
+
+  function ltNoter(texte) {
+    lt.journal.unshift({ heure: ltHeure(), texte: texte });
+    if (lt.journal.length > 80) lt.journal.length = 80;
+    ltAfficherJournal();
+  }
+
+  function ltAfficherJournal() {
+    var el = document.getElementById('lt-journal');
+    if (!el) return;
+    el.innerHTML = lt.journal.length
+      ? '<table class="bd-table"><tbody>' + lt.journal.map(function (l) {
+          return '<tr><td class="nb">' + esc(l.heure) + '</td><td>' + esc(l.texte) + '</td></tr>';
+        }).join('') + '</tbody></table>'
+      : '<p class="bd-etat">Aucun essai pour le moment.</p>';
+  }
+
+  function ltTexteVersion(v) {
+    if (!v || !v.version) return v && v.statut ? 'Version illisible (HTTP ' + v.statut + ')' : 'Version illisible';
+    return (v.version.vps ? 'VPS ' : '') + v.version.numero + ' · ' + v.version.date + ' ' + v.version.heure;
+  }
+
+  function ltCarteVersion(titre, source, v) {
+    return '<div class="bd-jauge lt-carte"><h3>' + esc(titre) + '</h3>' +
+      '<p class="lt-version">' + esc(ltTexteVersion(v)) + '</p>' +
+      '<div class="bd-chiffres">' + esc(source) + '<br>Lue à ' + esc(v ? ltHeure(v.lueLe) : '-') + '</div></div>';
+  }
+
+  function ltAfficherVersions() {
+    var el = document.getElementById('lt-versions');
+    if (!el) return;
+    var v = lt.versions;
+    if (!v) { el.innerHTML = '<p class="bd-etat">Lecture des versions…</p>'; return; }
+    var badge = '<span class="badge lt-badge-neutre">Versions non comparables</span>';
+    if (v.dev.version && v.prod.version) {
+      if (v.dev.version.numero === v.prod.version.numero) {
+        badge = '<span class="badge lt-badge-ok">Même version</span>';
+      } else {
+        var dateDev = v.dev.version.date + ' ' + v.dev.version.heure;
+        var dateProd = v.prod.version.date + ' ' + v.prod.version.heure;
+        badge = dateProd < dateDev
+          ? '<span class="badge lt-badge-alerte">PROD en retard sur DEV : la migration reste à faire (demander le déploiement à Martin)</span>'
+          : '<span class="badge lt-badge-neutre">Numéros différents, PROD aussi récente que DEV</span>';
+      }
+    }
+    el.innerHTML = '<div class="bd-jauges">' +
+      ltCarteVersion('DEV (GitHub Pages)', v.dev.adresse, v.dev) +
+      ltCarteVersion('PROD (sous-domaine)', v.prod.adresse, v.prod) +
+      '</div><p>' + badge + ' <button class="btn" type="button" id="lt-relire">&#8635; Relire les versions</button></p>';
+    document.getElementById('lt-relire').addEventListener('click', ltLireVersions);
+  }
+
+  function ltLireVersions() {
+    lt.versions = null;
+    ltAfficherVersions();
+    return appeler('versionsLiseuse').then(function (v) {
+      lt.versions = v;
+      ltAfficherVersions();
+      ltNoter('Versions lues : DEV ' + ltTexteVersion(v.dev) + ' | PROD ' + ltTexteVersion(v.prod));
+    }).catch(function (e) {
+      document.getElementById('lt-versions').innerHTML = '<p class="bd-etat mal">Lecture des versions impossible : ' + esc(e.message) + '</p>';
+    });
+  }
+
+  function ltChoix() {
+    var livre = document.getElementById('lt-livre');
+    var type = document.querySelector('input[name="lt-type"]:checked');
+    var code = document.getElementById('lt-partner').value;
+    if (code === '*') code = (document.getElementById('lt-partner-libre').value || '').trim();
+    return { livre: livre ? livre.value : '', type: type ? type.value : 'extrait', partnerid: code };
+  }
+
+  // Adresse exacte qui sera ouverte, par la règle unique du site.
+  function ltAdresse() {
+    var c = ltChoix();
+    var options = { dev: lt.dev, onglet: true, partnerid: c.partnerid, trace: lt.trace };
+    if (c.type === 'livre') options.livre = c.livre; else options.extrait = c.livre;
+    return TBLLiseuse.adresse(options);
+  }
+
+  function ltAfficherAdresse() {
+    var el = document.getElementById('lt-adresse');
+    if (!el) return;
+    var c = ltChoix();
+    var invalide = c.partnerid && !/^\d{1,6}$/.test(c.partnerid);
+    el.textContent = invalide ? 'partnerId invalide (chiffres seulement).' : (c.livre ? ltAdresse() : 'Choisissez un livre.');
+    el.className = 'lt-adresse' + (invalide ? ' mal' : '');
+    document.getElementById('lt-ouvrir').disabled = !c.livre || !!invalide;
+  }
+
+  function ltAfficherMode() {
+    var dev = document.getElementById('lt-mode-dev');
+    var prod = document.getElementById('lt-mode-prod');
+    if (!dev || !prod) return;
+    dev.className = 'btn' + (lt.dev ? ' lt-actif' : '');
+    prod.className = 'btn' + (lt.dev ? '' : ' lt-actif');
+    dev.setAttribute('aria-pressed', lt.dev ? 'true' : 'false');
+    prod.setAttribute('aria-pressed', lt.dev ? 'false' : 'true');
+    document.getElementById('lt-mode-texte').textContent = lt.dev
+      ? 'DEV : ' + lt.courriel + ' est sur DEV002. La liseuse vient de GitHub Pages, partout sur le site.'
+      : 'PROD : ' + lt.courriel + ' n’est pas sur DEV002. La liseuse vient du sous-domaine liseuse.editionstbl.ca.';
+    ltAfficherAdresse();
+  }
+
+  function ltBasculer(dev) {
+    if (dev === lt.dev) return;
+    ltEtat('Changement de mode (DEV002)…');
+    document.getElementById('lt-mode-dev').disabled = true;
+    document.getElementById('lt-mode-prod').disabled = true;
+    appeler('basculerDev002', dev).then(function (r) {
+      lt.dev = !!r.dev;
+      ltEtat('Mode ' + (lt.dev ? 'DEV' : 'PROD') + ' enregistré dans DEV002 (effet partout en une minute au plus).');
+      ltNoter('Bascule : ' + (lt.dev ? 'DEV' : 'PROD') + ' (courriel ' + (lt.dev ? 'ajouté à' : 'retiré de') + ' DEV002)');
+    }).catch(function (e) {
+      ltEtat('Changement impossible : ' + e.message, true);
+    }).then(function () {
+      var d = document.getElementById('lt-mode-dev'); var p = document.getElementById('lt-mode-prod');
+      if (d) d.disabled = false;
+      if (p) p.disabled = false;
+      ltAfficherMode();
+    });
+  }
+
+  // ---- Relais en mode DEV : l'onglet GitHub Pages demande, cette fenêtre relaie à la page Wix ----
+  var LT_REPONSES = { liseuseOuvrir: 'resultatLiseuseOuvrir', liseuseSignaler: 'resultatLiseuseSignaler', liseuseEnregistrer: 'resultatLiseuseEnregistrer' };
+
+  function ltFenetreVivante() { try { return !!lt.fenetre && !lt.fenetre.closed; } catch (e) { return false; } }
+
+  function ltPresenter() {
+    clearInterval(lt.presentation);
+    var essais = 0;
+    lt.presentation = setInterval(function () {
+      essais += 1;
+      if (!ltFenetreVivante() || essais > 30) { clearInterval(lt.presentation); return; }
+      try { lt.fenetre.postMessage({ type: 'liseuseRelais' }, TBLLiseuse.ORIGINE_DEV); } catch (e) { /* onglet fermé */ }
+    }, 500);
+  }
+
+  window.addEventListener('message', function (event) {
+    if (!ltFenetreVivante() || event.source !== lt.fenetre || event.origin !== TBLLiseuse.ORIGINE_DEV) return;
+    var m = event.data || {};
+    if (m.type === 'liseuseRelaisOk') { clearInterval(lt.presentation); return; }
+    var typeReponse = LT_REPONSES[m.type];
+    if (!typeReponse) return;
+    clearInterval(lt.presentation);
+    if (m.type !== 'liseuseEnregistrer') ltNoter('Onglet DEV : ' + m.type + ' relayé à la page Wix');
+    var repondre = function (corps) {
+      try { lt.fenetre.postMessage(Object.assign({ type: typeReponse }, corps), TBLLiseuse.ORIGINE_DEV); } catch (e) { /* onglet fermé */ }
+    };
+    appeler(m.type, m).then(function (resultat) {
+      if (m.type === 'liseuseOuvrir') ltNoter('Réponse : ' + (resultat && resultat.statut) + (resultat && resultat.epub ? ', lien EPUB reçu' : ', sans lien EPUB'));
+      repondre(resultat || { statut: 'erreur' });
+    }).catch(function (e) {
+      ltNoter('Erreur du relais ' + m.type + ' : ' + e.message);
+      repondre({ statut: 'erreur' });
+    });
+  });
+
+  function ltOuvrir() {
+    var c = ltChoix();
+    if (!c.livre) return;
+    var adresse = ltAdresse();
+    var livre = lt.livres.filter(function (l) { return l.id === c.livre; })[0];
+    var possede = livre && livre.possede ? 'possédé' : 'non possédé';
+    if (ltFenetreVivante()) { try { lt.fenetre.close(); } catch (e) { /* déjà fermé */ } }
+    var w = null;
+    try { w = window.open(adresse, 'liseuse-test-' + Date.now()); } catch (e) { w = null; }
+    ltNoter((lt.dev ? 'DEV' : 'PROD') + ' · ' + (c.type === 'livre' ? 'livre complet' : 'extrait') + ' · ' +
+      (livre ? livre.titre : c.livre) + ' (' + possede + ') · partnerId ' + (c.partnerid || 'aucun') + ' · ' + adresse + ' · ' +
+      (w ? 'onglet ouvert' : 'onglet BLOQUÉ par le navigateur'));
+    if (!w) { ltEtat('Le navigateur a bloqué le nouvel onglet : autorisez les fenêtres surgissantes pour ce site.', true); return; }
+    lt.fenetre = w;
+    try { w.focus(); } catch (e) { /* le navigateur garde la main */ }
+    if (lt.dev) ltPresenter();
+    ltEtat('Onglet ouvert à ' + ltHeure() + '.');
+  }
+
+  function ltVerifier() {
+    var bouton = document.getElementById('lt-verifier');
+    var zone = document.getElementById('lt-resultats');
+    bouton.disabled = true;
+    zone.innerHTML = '<p class="bd-etat">Vérification en cours, un appel après l’autre…</p>';
+    appeler('verifierAppelsLiseuse').then(function (r) {
+      var lignes = r.resultats.map(function (x) {
+        return '<tr><td><span class="badge ' + (x.ok ? 'lt-badge-ok' : 'lt-badge-erreur') + '">' + (x.ok ? 'OK' : 'ÉCHEC') + '</span></td>' +
+          '<td>' + esc(x.nom) + '</td><td class="nb">' + esc(x.statut) + '</td><td class="nb">' + esc(x.ms) + ' ms</td>' +
+          '<td>' + esc(x.detail || '') + '</td></tr>';
+      }).join('');
+      zone.innerHTML = '<div class="bd-table-wrap"><table class="bd-table"><thead><tr><th>Résultat</th><th>Appel</th><th class="nb">HTTP</th><th class="nb">Durée</th><th>Détail</th></tr></thead><tbody>' + lignes + '</tbody></table></div>';
+      var echecs = r.resultats.filter(function (x) { return !x.ok; }).length;
+      ltNoter('Vérification des appels : ' + (echecs ? echecs + ' échec(s) sur ' + r.resultats.length : 'tous OK (' + r.resultats.length + ')'));
+    }).catch(function (e) {
+      zone.innerHTML = '<p class="bd-etat mal">Vérification impossible : ' + esc(e.message) + '</p>';
+    }).then(function () { bouton.disabled = false; });
+  }
+
+  function ltOuvrirFenetre() {
+    lt.trace = Math.random().toString(36).slice(2, 8);
+    openModal('Test de la liseuse', '' +
+      '<div id="lt-versions"></div>' +
+      '<h3 class="bd-section">Mode</h3>' +
+      '<div class="bd-barre">' +
+        '<button class="btn" type="button" id="lt-mode-dev" aria-pressed="false">DEV (GitHub Pages)</button>' +
+        '<button class="btn" type="button" id="lt-mode-prod" aria-pressed="false">PROD (sous-domaine)</button>' +
+        '<span class="bd-etat" id="lt-mode-texte"></span>' +
+      '</div>' +
+      '<h3 class="bd-section">Essai</h3>' +
+      '<div class="lt-grille">' +
+        '<label>Livre<select id="lt-livre"><option value="">Chargement…</option></select></label>' +
+        '<fieldset class="lt-type"><legend>Appel</legend>' +
+          '<label><input type="radio" name="lt-type" value="extrait" checked> Extrait</label>' +
+          '<label><input type="radio" name="lt-type" value="livre"> Livre complet</label></fieldset>' +
+        '<label>partnerId<select id="lt-partner"><option value="">(aucun)</option></select></label>' +
+        '<label id="lt-partner-libre-zone" hidden>Autre code<input type="text" id="lt-partner-libre" inputmode="numeric" maxlength="6" placeholder="ex. 205"></label>' +
+      '</div>' +
+      '<p class="lt-adresse-titre">Adresse qui sera ouverte :</p><p class="lt-adresse" id="lt-adresse"></p>' +
+      '<div class="bd-barre">' +
+        '<button class="btn btn-primary" type="button" id="lt-ouvrir" disabled>Ouvrir la liseuse</button>' +
+        '<button class="btn" type="button" id="lt-verifier">Vérifier les appels</button>' +
+        '<span class="bd-etat" id="lt-etat" role="status" aria-live="polite"></span>' +
+      '</div>' +
+      '<div id="lt-resultats"></div>' +
+      '<h3 class="bd-section">Journal des essais</h3><div id="lt-journal"></div>');
+    ensureModal().classList.add('logs-ouvert');
+    ltAfficherVersions();
+    ltAfficherJournal();
+    ltEtat('Chargement du catalogue…');
+    document.getElementById('lt-mode-dev').addEventListener('click', function () { ltBasculer(true); });
+    document.getElementById('lt-mode-prod').addEventListener('click', function () { ltBasculer(false); });
+    document.getElementById('lt-ouvrir').addEventListener('click', ltOuvrir);
+    document.getElementById('lt-verifier').addEventListener('click', ltVerifier);
+    document.getElementById('lt-partner').addEventListener('change', function () {
+      document.getElementById('lt-partner-libre-zone').hidden = this.value !== '*';
+      ltAfficherAdresse();
+    });
+    ['lt-livre', 'lt-partner-libre'].forEach(function (id) {
+      document.getElementById(id).addEventListener('input', ltAfficherAdresse);
+      document.getElementById(id).addEventListener('change', ltAfficherAdresse);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="lt-type"]'), function (r) { r.addEventListener('change', ltAfficherAdresse); });
+    ltLireVersions();
+    appeler('etatLiseuseTest').then(function (e) {
+      lt.dev = !!e.dev; lt.courriel = e.courriel; lt.livres = e.livres; lt.partnerIds = e.partnerIds;
+      document.getElementById('lt-livre').innerHTML = e.livres.map(function (l) {
+        return '<option value="' + esc(l.id) + '">' + esc(l.titre) + (l.auteur ? ' · ' + esc(l.auteur) : '') + (l.possede ? ' (possédé)' : ' (non possédé)') + '</option>';
+      }).join('') || '<option value="">Aucun livre</option>';
+      document.getElementById('lt-partner').innerHTML = '<option value="">(aucun)</option>' + e.partnerIds.map(function (p) {
+        return '<option value="' + esc(p.code) + '">' + esc(p.code) + ' · ' + esc([p.type, p.cible, p.livre].filter(Boolean).join(' · ')) + '</option>';
+      }).join('') + '<option value="*">Autre valeur…</option>';
+      ltAfficherMode();
+      ltEtat(e.livres.length + ' livre(s) du catalogue.');
+    }).catch(function (er) {
+      ltEtat('Chargement impossible : ' + er.message, true);
+    });
+  }
   document.getElementById('btn-bd').addEventListener('click', bdOuvrir);
+  document.getElementById('btn-liseuse-test').addEventListener('click', ltOuvrirFenetre);
   document.getElementById('btn-logs').addEventListener('click', logsOuvrir);
 
   /* ===================== Accueil ===================== */
