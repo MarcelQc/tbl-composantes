@@ -1406,6 +1406,14 @@ select:focus { outline: none; border-color: var(--accent); }
 .lt-adresse-titre { margin: 8px 0 2px; color: var(--tbl-muted); font-size: 0.88rem; }
 .lt-adresse { margin: 0 0 10px; padding: 8px 10px; border-radius: 8px; background: var(--tbl-paper-2); border: 1px solid var(--tbl-line); font-family: Consolas, monospace; font-size: 0.85rem; word-break: break-all; }
 .lt-adresse.mal { color: var(--rouge-texte, #ff8a8f); }
+/* Bascule DEV / PROD : gabarit TemplatesSwitch_Bascule.html (capsule, option choisie en rouge, pastille qui glisse) */
+.tbl-bascule { display: inline-flex; position: relative; max-width: 100%; background: var(--tbl-paper-2); border: 1px solid var(--tbl-line); border-radius: var(--tbl-radius-btn, 9px); padding: 3px; }
+.tbl-bascule button { position: relative; z-index: 1; background: none; border: 0; cursor: pointer; color: var(--tbl-muted); font: 600 14px var(--tbl-font-body); padding: 9px 18px; border-radius: 7px; transition: color .2s; white-space: nowrap; }
+.tbl-bascule button:hover:not(:disabled) { color: var(--tbl-ink); }
+.tbl-bascule button[aria-checked="true"] { color: #fff; }
+.tbl-bascule button:disabled { cursor: wait; opacity: .7; }
+.tbl-bascule .glisse { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 7px; background: var(--tbl-accent); transition: transform .25s, width .25s; }
+.tbl-bascule button:focus-visible { outline: 2px solid var(--tbl-ink); outline-offset: 2px; }
 .btn.lt-actif, .btn.lt-actif:hover:not(:disabled) { background: var(--tbl-accent); border-color: var(--tbl-accent); color: #fff; font-weight: 600; }
 .lt-badge-ok { background: var(--tbl-ok); color: #0c1a12; }
 .lt-badge-alerte { background: var(--tbl-orange); color: #1d1100; }
@@ -1778,8 +1786,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=3deb3a7 · 2026-12-06 08:35"></script>
-<script src="liseuse-adresse.js?v=3deb3a7 · 2026-12-06 08:35"></script>
+<script src="paiement-stripe.js?v=8ed1381 · 2026-12-06 08:50"></script>
+<script src="liseuse-adresse.js?v=8ed1381 · 2026-12-06 08:50"></script>
 <script>
 (function () {
   'use strict';
@@ -1787,9 +1795,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     3deb3a7 · 2026-12-06 08:35 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     8ed1381 · 2026-12-06 08:50 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = '3deb3a7 · 2026-12-06 08:35';
+  var VERSION_TBL = '8ed1381 · 2026-12-06 08:50';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -3018,14 +3026,24 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     if (!w) ltEtat('Le navigateur a bloqué le nouvel onglet.', true);
   }
 
+  // Pastille rouge qui glisse sous l'option choisie (gabarit Switch_Bascule).
+  function ltPlacerGlisse() {
+    var glisse = document.getElementById('lt-glisse');
+    var b = document.querySelector('#lt-bascule [aria-checked="true"]');
+    if (!glisse) return;
+    if (!b || !b.offsetWidth) { glisse.style.display = 'none'; return; }
+    glisse.style.display = '';
+    glisse.style.width = b.offsetWidth + 'px';
+    glisse.style.transform = 'translateX(' + (b.offsetLeft - 3) + 'px)';
+  }
+
   function ltAfficherMode() {
     var dev = document.getElementById('lt-mode-dev');
     var prod = document.getElementById('lt-mode-prod');
     if (!dev || !prod) return;
-    dev.className = 'btn' + (lt.dev ? ' lt-actif' : '');
-    prod.className = 'btn' + (lt.dev ? '' : ' lt-actif');
-    dev.setAttribute('aria-pressed', lt.dev ? 'true' : 'false');
-    prod.setAttribute('aria-pressed', lt.dev ? 'false' : 'true');
+    dev.setAttribute('aria-checked', lt.dev ? 'true' : 'false');
+    prod.setAttribute('aria-checked', lt.dev ? 'false' : 'true');
+    ltPlacerGlisse();
     document.getElementById('lt-mode-texte').textContent = lt.dev
       ? 'DEV : ' + lt.courriel + ' est sur DEV002. La liseuse vient de GitHub Pages, partout sur le site.'
       : 'PROD : ' + lt.courriel + ' n’est pas sur DEV002. La liseuse vient du sous-domaine liseuse.editionstbl.ca.';
@@ -3130,8 +3148,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       '<div id="lt-versions"></div>' +
       '<h3 class="bd-section">Mode</h3>' +
       '<div class="bd-barre">' +
-        '<button class="btn" type="button" id="lt-mode-dev" aria-pressed="false">DEV (GitHub Pages)</button>' +
-        '<button class="btn" type="button" id="lt-mode-prod" aria-pressed="false">PROD (sous-domaine)</button>' +
+        '<div class="tbl-bascule" id="lt-bascule" role="radiogroup" aria-label="Mode"><span class="glisse" id="lt-glisse"></span>' +
+          '<button type="button" role="radio" id="lt-mode-dev" aria-checked="false">DEV (GitHub Pages)</button>' +
+          '<button type="button" role="radio" id="lt-mode-prod" aria-checked="false">PROD (sous-domaine)</button>' +
+        '</div>' +
         '<span class="bd-etat" id="lt-mode-texte"></span>' +
       '</div>' +
       '<h3 class="bd-section">Essai</h3>' +
