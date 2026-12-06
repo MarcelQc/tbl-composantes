@@ -1791,8 +1791,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=effb8a9 · 2026-12-06 09:40"></script>
-<script src="liseuse-adresse.js?v=effb8a9 · 2026-12-06 09:40"></script>
+<script src="paiement-stripe.js?v=1be5560 · 2026-12-06 10:02"></script>
+<script src="liseuse-adresse.js?v=1be5560 · 2026-12-06 10:02"></script>
 <script>
 (function () {
   'use strict';
@@ -1800,9 +1800,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     effb8a9 · 2026-12-06 09:40 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     1be5560 · 2026-12-06 10:02 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = 'effb8a9 · 2026-12-06 09:40';
+  var VERSION_TBL = '1be5560 · 2026-12-06 10:02';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -3197,6 +3197,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     if (cache && typeof cache.dev === 'boolean') {
       lt.dev = cache.dev; lt.courriel = cache.courriel || ''; ltAfficherMode(); ltFinLecture();
     }
+    setTimeout(ltFinLecture, 4000); // jamais plus de 4 s de fond noir : les champs reviennent même si le serveur tarde
     appeler('modeLiseuseTest').then(function (m) {
       lt.dev = !!m.dev; lt.courriel = m.courriel;
       try { localStorage.setItem('tbl-lt-mode', JSON.stringify({ dev: lt.dev, courriel: lt.courriel })); } catch (e) { /* mémoire pleine */ }
@@ -3214,9 +3215,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       document.getElementById('lt-partner').innerHTML = '<option value="">(aucun)</option>' + e.partnerIds.map(function (p) {
         return '<option value="' + esc(p.code) + '">' + esc(p.code) + ' · ' + esc([p.type, p.cible, p.livre].filter(Boolean).join(' · ')) + '</option>';
       }).join('') + '<option value="*">Autre valeur…</option>';
-      ltAfficherMode();
+      ltAfficherMode(); ltFinLecture();
       ltEtat(e.livres.length + ' livre(s) du catalogue.');
     }).catch(function (er) {
+      ltFinLecture();
       ltEtat('Chargement impossible : ' + er.message, true);
     });
   }
