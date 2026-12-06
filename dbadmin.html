@@ -1786,8 +1786,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=1219e78 · 2026-12-06 09:27"></script>
-<script src="liseuse-adresse.js?v=1219e78 · 2026-12-06 09:27"></script>
+<script src="paiement-stripe.js?v=c529ee6 · 2026-12-06 09:30"></script>
+<script src="liseuse-adresse.js?v=c529ee6 · 2026-12-06 09:30"></script>
 <script>
 (function () {
   'use strict';
@@ -1795,9 +1795,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     1219e78 · 2026-12-06 09:27 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     c529ee6 · 2026-12-06 09:30 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = '1219e78 · 2026-12-06 09:27';
+  var VERSION_TBL = 'c529ee6 · 2026-12-06 09:30';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -3129,12 +3129,14 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     bouton.disabled = true;
     zone.innerHTML = '<p class="bd-etat">Vérification en cours (' + (lt.dev ? 'DEV, GitHub Pages' : 'PROD, sous-domaine') + '), un appel après l’autre…</p>';
     appeler('verifierAppelsLiseuse', lt.dev).then(function (r) {
+      var total = r.resultats.reduce(function (somme, x) { return somme + (Number(x.ms) || 0); }, 0);
       var lignes = r.resultats.map(function (x) {
         return '<tr><td><span class="badge ' + (x.ok ? 'lt-badge-ok' : 'lt-badge-erreur') + '">' + (x.ok ? 'OK' : 'ÉCHEC') + '</span></td>' +
           '<td>' + esc(x.nom) + '</td><td class="nb">' + esc(x.statut) + '</td><td class="nb">' + esc(x.ms) + ' ms</td>' +
           '<td>' + esc(x.detail || '') + '</td></tr>';
       }).join('');
-      zone.innerHTML = '<div class="bd-table-wrap"><table class="bd-table"><thead><tr><th>Résultat</th><th>Appel</th><th class="nb">HTTP</th><th class="nb">Durée</th><th>Détail</th></tr></thead><tbody>' + lignes + '</tbody></table></div>';
+      zone.innerHTML = '<div class="bd-table-wrap"><table class="bd-table"><thead><tr><th>Résultat</th><th>Appel</th><th class="nb">HTTP</th><th class="nb">Durée</th><th>Détail</th></tr></thead><tbody>' + lignes + '</tbody></table></div>' +
+        '<p class="bd-etat"><b>Total : ' + total + ' ms</b> pour ' + r.resultats.length + ' appels (' + (total >= 1000 ? (total / 1000).toFixed(1).replace('.', ',') + ' s' : total + ' ms') + ')</p>';
       var echecs = r.resultats.filter(function (x) { return !x.ok; }).length;
       ltNoter('Vérification des appels : ' + (echecs ? echecs + ' échec(s) sur ' + r.resultats.length : 'tous OK (' + r.resultats.length + ')'));
     }).catch(function (e) {
