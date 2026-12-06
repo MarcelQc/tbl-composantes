@@ -1405,6 +1405,9 @@ select:focus { outline: none; border-color: var(--accent); }
 .lt-type label { flex-direction: row; align-items: center; gap: 6px; color: inherit; }
 .lt-adresse-titre { margin: 8px 0 2px; color: var(--tbl-muted); font-size: 0.88rem; }
 .lt-adresse { margin: 0 0 10px; padding: 8px 10px; border-radius: 8px; background: var(--tbl-paper-2); border: 1px solid var(--tbl-line); font-family: Consolas, monospace; font-size: 0.85rem; word-break: break-all; }
+.lt-champ { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 10px; }
+.lt-champ .lt-adresse { flex: 1; margin: 0; min-width: 0; }
+.lt-copier { flex: none; padding: 6px 10px; font-size: 0.8rem; }
 .lt-adresse.mal { color: var(--rouge-texte, #ff8a8f); }
 /* Bascule DEV / PROD : gabarit TemplatesSwitch_Bascule.html (capsule, option choisie en rouge, pastille qui glisse) */
 .tbl-bascule { display: inline-flex; position: relative; max-width: 100%; background: var(--tbl-paper-2); border: 1px solid var(--tbl-line); border-radius: var(--tbl-radius-btn, 9px); padding: 3px; }
@@ -1786,8 +1789,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=ccd0863 · 2026-12-06 09:32"></script>
-<script src="liseuse-adresse.js?v=ccd0863 · 2026-12-06 09:32"></script>
+<script src="paiement-stripe.js?v=88eea2f · 2026-12-06 09:35"></script>
+<script src="liseuse-adresse.js?v=88eea2f · 2026-12-06 09:35"></script>
 <script>
 (function () {
   'use strict';
@@ -1795,9 +1798,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     ccd0863 · 2026-12-06 09:32 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     88eea2f · 2026-12-06 09:35 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = 'ccd0863 · 2026-12-06 09:32';
+  var VERSION_TBL = '88eea2f · 2026-12-06 09:35';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -2991,7 +2994,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     var cond = document.getElementById('lt-conducteur');
     cond.textContent = invalide ? '' : (c.livre ? ltConducteur() : 'Choisissez un livre.');
     document.getElementById('lt-copier').disabled = !c.livre || !!invalide;
-    document.getElementById('lt-ouvrir-conducteur').disabled = !c.livre || !!invalide;
   }
 
   // URL du conducteur (page Laliseuse) que le programmeur colle sur un bouton ou une image en mode création : elle
@@ -3005,7 +3007,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
 
   function ltCopier() {
     var texte = ltConducteur();
-    var fini = function () { ltEtat('URL copiée : ' + texte); ltNoter('URL du conducteur copiée : ' + texte); };
+    var fini = function () { var bc = document.getElementById('lt-copier'); if (bc) { bc.textContent = 'Copié ✓'; setTimeout(function () { bc.textContent = 'Copier'; }, 1500); } ltEtat('URL copiée : ' + texte); ltNoter('URL du conducteur copiée : ' + texte); };
     var secours = function () {
       var z = document.createElement('textarea');
       z.value = texte; z.style.position = 'fixed'; z.style.opacity = '0';
@@ -3015,15 +3017,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       if (ok) fini(); else ltEtat('Copie impossible : sélectionnez l’URL à la main.', true);
     };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texte).then(fini, secours); else secours();
-  }
-
-  // Ouvre le conducteur comme le ferait un bouton du site : la page Wix redirige vers DEV ou PROD selon DEV002.
-  function ltOuvrirConducteur() {
-    var adresse = ltConducteur();
-    var w = null;
-    try { w = window.open(adresse, 'liseuse-conducteur-' + Date.now()); } catch (e) { w = null; }
-    ltNoter('Conducteur · ' + (lt.dev ? 'DEV' : 'PROD') + ' attendu · ' + adresse + ' · ' + (w ? 'onglet ouvert' : 'onglet BLOQUÉ par le navigateur'));
-    if (!w) ltEtat('Le navigateur a bloqué le nouvel onglet.', true);
   }
 
   // Pastille rouge qui glisse sous l'option choisie (gabarit Switch_Bascule).
@@ -3166,9 +3159,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
         '<label id="lt-partner-libre-zone" hidden>Autre code<input type="text" id="lt-partner-libre" inputmode="numeric" maxlength="6" placeholder="ex. 205"></label>' +
       '</div>' +
       '<p class="lt-adresse-titre">Adresse qui sera ouverte par ce bouton :</p><p class="lt-adresse" id="lt-adresse"></p>' +
-      '<p class="lt-adresse-titre"><strong>URL à utiliser sur un bouton ou une image</strong> (mode création Wix, choisit seule DEV ou PROD) :</p><p class="lt-adresse" id="lt-conducteur"></p>' +
-      '<div class="bd-barre"><button class="btn" type="button" id="lt-copier" disabled>Copier l’URL</button>' +
-        '<button class="btn" type="button" id="lt-ouvrir-conducteur" disabled>Essayer cette URL</button></div>' +
+      '<p class="lt-adresse-titre"><strong>URL à utiliser sur un bouton ou une image</strong> (mode création Wix, choisit seule DEV ou PROD) :</p><div class="lt-champ"><p class="lt-adresse" id="lt-conducteur"></p>' +
+        '<button class="btn btn-sm lt-copier" type="button" id="lt-copier" title="Copier l’URL" aria-label="Copier l’URL" disabled>Copier</button></div>' +
       '<div class="bd-barre">' +
         '<button class="btn btn-primary" type="button" id="lt-ouvrir" disabled>Ouvrir la liseuse</button>' +
         '<button class="btn" type="button" id="lt-verifier">Vérifier les appels</button>' +
@@ -3185,7 +3177,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     document.getElementById('lt-ouvrir').addEventListener('click', ltOuvrir);
     document.getElementById('lt-verifier').addEventListener('click', ltVerifier);
     document.getElementById('lt-copier').addEventListener('click', ltCopier);
-    document.getElementById('lt-ouvrir-conducteur').addEventListener('click', ltOuvrirConducteur);
     document.getElementById('lt-partner').addEventListener('change', function () {
       document.getElementById('lt-partner-libre-zone').hidden = this.value !== '*';
       ltAfficherAdresse();
