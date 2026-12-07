@@ -7,9 +7,8 @@
   - BANNIERE_IMAGE : adresse de l'image de bannière quand elle sera prête (vide = bouton en attendant).
   - fin : dernier jour inclus, heure du Québec. Après cette date la bannière disparaît d'elle-même.
     La vraie vérification de la date et de la connexion se fait dans la liseuse (le serveur décide).
-  - Le bouton mène à l'Espace Lecteur (adresse du site) : un visiteur non connecté doit d'abord se connecter à Wix (même
-    mécanisme que « Votre Espace Lecteur » des accueils), puis il y trouve le livre gratuit dans « Mes livres » avec la
-    bannière GRATUIT, et l'ouvre dans la liseuse. Le serveur décide (backend/promotions.js dans editionstbl).
+  - Le bouton ouvre la liseuse (liseuse.editionstbl.ca/?livre=<fiche>) dans un nouvel onglet. La liseuse oblige la personne à se
+    connecter à Wix avant d'ouvrir le livre. Le serveur décide de la gratuité (Livres.promoDate, backend/promotions.js).
   - Version DEV : tant que SEULEMENT_DEV est vrai, la bannière n'apparaît que pour les courriels inscrits sur DEV002
     (la page Wix l'indique par le message « tbl-dev »). Essai hors de Wix : ajouter ?dev=1 à l'adresse.
   La fenêtre s'ouvre à la hauteur du bouton cliqué (règle TBL, modèle Web\editeur-facebook.html).
@@ -28,7 +27,7 @@
     bouton: 'Ouvrir la liseuse',
     BANNIERE_IMAGE: '',
     SEULEMENT_DEV: true,
-    adresse: 'https://www.editionstbl.ca/dashboardlecteurs'
+    livreId: '45e35a78-ffe6-48b6-8fe4-f9fd96dfcb5f' // fiche Livres de La chambre numéro 5
   };
 
   function aujourdhui() {
@@ -76,7 +75,12 @@
   fen.setAttribute('role', 'dialog'); fen.setAttribute('aria-modal', 'true'); fen.setAttribute('aria-label', PROMO.texte);
   var x = el('button', 'pn-fermer', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Fermer');
   var lien = el('a', 'pn-ouvrir', PROMO.bouton);
-  lien.href = PROMO.adresse; lien.target = '_top';
+  // Le bouton ouvre la liseuse (sous-domaine) directement sur ce livre, dans un nouvel onglet. La liseuse demande
+  // elle-même la connexion à Wix : sans compte connecté, la personne ne va pas plus loin.
+  lien.href = window.TBLLiseuse
+    ? TBLLiseuse.adresse({ dev: false, livre: PROMO.livreId, retour: 'https://www.editionstbl.ca/' })
+    : 'https://liseuse.editionstbl.ca/?livre=' + PROMO.livreId;
+  lien.target = '_blank'; lien.rel = 'noopener';
   var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   var fp = PROMO.fin.split('-');
   var finFr = parseInt(fp[2], 10) + ' ' + MOIS[parseInt(fp[1], 10) - 1] + ' ' + fp[0];
@@ -111,14 +115,13 @@
   fen.appendChild(el('p', 'pn-petit', 'Votre compte garde vos livres et votre page de lecture sur tous vos appareils.'));
   voile.appendChild(fen);
 
-  // Position du dernier clic, en coordonnées du document (le bouton peut disparaître ensuite)
-  var ancre = 0;
-  document.addEventListener('click', function (e) { ancre = e.pageY; }, true);
+  // Fenêtre posée en haut du cadre (demande de Marcel du 7 décembre 2026 : plus haut que le bouton cliqué)
+  var HAUT = 12;
   function placer() {
     var h = Math.max(document.documentElement.scrollHeight, window.innerHeight);
     voile.style.height = h + 'px';
     var max = Math.max(0, h - fen.offsetHeight - 12);
-    fen.style.top = Math.min(Math.max(ancre - 10, 12), max) + 'px';
+    fen.style.top = Math.min(HAUT, max) + 'px'; // en haut du cadre : la fenêtre se voit sans descendre
   }
   // Clochette à l'ouverture de la fenêtre (le clic sur la bannière autorise le son) ; elle s'arrête à la fermeture
   var clochette = null;
@@ -132,22 +135,11 @@
   }
   function ouvrir() { voile.classList.add('ouvert'); placer(); sonner(); }
   function fermer() { voile.classList.remove('ouvert'); if (clochette) { clochette.pause(); } }
-  b.addEventListener('click', function (e) { ancre = e.pageY; ouvrir(); });
+  b.addEventListener('click', ouvrir);
   x.addEventListener('click', fermer);
   voile.addEventListener('click', function (e) { if (e.target === voile) { fermer(); } });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { fermer(); } });
   if (window.ResizeObserver) { new ResizeObserver(function () { if (voile.classList.contains('ouvert')) { placer(); } }).observe(fen); }
-  // Visiteur non connecté : la page Wix l'invite à se connecter puis ouvre l'Espace Lecteur. Sans réponse en 1 seconde
-  // (hors de Wix), le lien s'ouvre normalement : l'Espace Lecteur invite alors lui-même à se connecter.
-  var recu = false;
-  window.addEventListener('message', function (e) { if (e.data && e.data.type === 'tbl-accueil:recu') { recu = true; } });
-  lien.addEventListener('click', function (e) {
-    if (window.parent === window) { return; }
-    e.preventDefault();
-    recu = false;
-    window.parent.postMessage({ type: 'tbl-accueil:espaceLecteur' }, '*');
-    setTimeout(function () { if (!recu) { window.open(lien.href, '_top'); } }, 1000);
-  });
 
   function montrer() {
     if (barre.parentNode) { return; }
