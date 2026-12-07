@@ -1400,6 +1400,7 @@ select:focus { outline: none; border-color: var(--accent); }
 .lt-version { font-size: 1.15rem; font-weight: 600; margin: 4px 0; }
 .lt-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 16px; align-items: end; margin-bottom: 8px; }
 .lt-grille label, .lt-type { display: flex; flex-direction: column; gap: 4px; color: var(--tbl-muted); font-size: 0.88rem; }
+.lt-colonne { display: flex; flex-direction: column; gap: 8px; }
 .lt-grille select, .lt-grille input[type="text"] { padding: 7px 9px; border-radius: 8px; border: 1px solid var(--tbl-line); background: var(--tbl-paper-2); color: inherit; font: inherit; }
 .lt-type { border: 1px solid var(--tbl-line); border-radius: 8px; padding: 6px 10px; margin: 0; }
 .lt-type label { flex-direction: row; align-items: center; gap: 6px; color: inherit; }
@@ -1791,8 +1792,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=9414687 · 2026-12-07 06:33"></script>
-<script src="liseuse-adresse.js?v=9414687 · 2026-12-07 06:33"></script>
+<script src="paiement-stripe.js?v=945990f · 2026-12-07 06:50"></script>
+<script src="liseuse-adresse.js?v=945990f · 2026-12-07 06:50"></script>
 <script>
 (function () {
   'use strict';
@@ -1800,9 +1801,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     9414687 · 2026-12-07 06:33 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     945990f · 2026-12-07 06:50 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = '9414687 · 2026-12-07 06:33';
+  var VERSION_TBL = '945990f · 2026-12-07 06:50';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -3161,8 +3162,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
         '<fieldset class="lt-type"><legend>Appel</legend>' +
           '<label><input type="radio" name="lt-type" value="extrait" checked> Extrait</label>' +
           '<label><input type="radio" name="lt-type" value="livre"> Livre complet</label></fieldset>' +
-        '<label>partnerId<select id="lt-partner"><option value="">(aucun)</option></select></label>' +
-        '<label id="lt-partner-libre-zone" hidden>Autre code<input type="text" id="lt-partner-libre" inputmode="numeric" maxlength="6" placeholder="ex. 205"></label>' +
+        '<div class="lt-colonne"><label>partnerId<select id="lt-partner"><option value="">(aucun)</option></select></label>' +
+        '<label id="lt-partner-libre-zone" hidden>Autre valeur<input type="text" id="lt-partner-libre" inputmode="numeric" maxlength="6" placeholder="ex. 205"></label></div>' +
       '</div>' +
       '<p class="lt-adresse-titre">Adresse qui sera ouverte par ce bouton :</p><p class="lt-adresse" id="lt-adresse"></p>' +
       '<p class="lt-adresse-titre"><strong>URL à utiliser sur un bouton ou une image</strong> (mode création Wix, choisit seule DEV ou PROD) :</p><div class="lt-champ"><p class="lt-adresse" id="lt-conducteur"></p>' +
