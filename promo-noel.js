@@ -4,7 +4,7 @@
   Documentation : Docs\Proposition-promotion-livre-gratuit-liseuse.md.
 
   À adapter à chaque promotion : le bloc PROMO ci-dessous (code, date de fin, texte de la bannière).
-  - BANNIERE_IMAGE : adresse de l'image de bannière quand elle sera prête (vide = bouton en attendant).
+  - BANNIERE_ORDINATEUR et BANNIERE_TELEPHONE : images de la bannière (GIF animés, vides = bouton rouge en attendant).
   - fin : dernier jour inclus, heure du Québec. Après cette date la bannière disparaît d'elle-même.
     La vraie vérification de la date et de la connexion se fait dans la liseuse (le serveur décide).
   - Le bouton ouvre la liseuse (liseuse.editionstbl.ca/?livre=<fiche>) dans un nouvel onglet. La liseuse oblige la personne à se
@@ -25,7 +25,9 @@
     couverture: 'promo-noel-couverture.jpg',
     son: 'promo-noel-clochette.mp3',
     bouton: 'Ouvrir la liseuse',
-    BANNIERE_IMAGE: '',
+    // Images de la bannière (vide = bouton rouge en attendant) : ordinateur par défaut, téléphone sous 600 px de large
+    BANNIERE_ORDINATEUR: 'promo-noel-banniere-ordinateur.gif',
+    BANNIERE_TELEPHONE: 'promo-noel-banniere-telephone.gif',
     SEULEMENT_DEV: true,
     livreId: '45e35a78-ffe6-48b6-8fe4-f9fd96dfcb5f' // fiche Livres de La chambre numéro 5
   };
@@ -43,7 +45,7 @@
     '.pn-barre button{display:inline-flex;align-items:center;gap:10px;background:#e52530;color:#fff;font:700 16px Arial,Helvetica,sans-serif;border:0;border-radius:9px;padding:11px 20px;cursor:pointer}' +
     '.pn-barre button:hover{filter:brightness(1.12)}' +
     '.pn-barre button:focus-visible{outline:2px solid #fff;outline-offset:3px}' +
-    '.pn-barre button.pn-image{padding:0;background:none;border-radius:0}.pn-barre button.pn-image img{display:block;max-width:100%;height:auto}' +
+    '.pn-barre button.pn-image{display:block;width:100%;padding:0;background:none;border-radius:0;text-align:center}.pn-barre button.pn-image picture{display:block}.pn-barre button.pn-image img{display:inline-block;max-width:100%;width:min(1200px,100%);height:auto}.pn-barre:has(.pn-image){padding:10px 12px 10px}' +
     '.pn-voile{position:absolute;left:0;top:0;width:100%;z-index:60;background:rgba(0,0,0,.6);display:none}.pn-voile.ouvert{display:block}' +
     '.pn-fenetre{position:absolute;left:50%;transform:translateX(-50%);width:min(460px,calc(100% - 24px));background:radial-gradient(ellipse at 50% 0,#2a9d6a 0%,#17704f 45%,#0f4a3a 100%);border:1px solid #3fb386;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.7);padding:64px 28px 26px;text-align:center;overflow:hidden;color:#f5f5f5;font-family:Arial,Helvetica,sans-serif}' +
     '.pn-fermer{position:absolute;top:10px;right:12px;z-index:3;width:30px;height:30px;border-radius:50%;border:1px solid #3fb386;background:rgba(0,0,0,.45);color:#fff;font-size:16px;line-height:1;cursor:pointer}' +
@@ -61,10 +63,17 @@
   var barre = el('div', 'pn-barre');
   var b = el('button');
   b.type = 'button';
-  if (PROMO.BANNIERE_IMAGE) {
+  if (PROMO.BANNIERE_ORDINATEUR) {
     b.className = 'pn-image';
-    var im = el('img'); im.src = PROMO.BANNIERE_IMAGE; im.alt = PROMO.texte;
-    b.appendChild(im);
+    b.setAttribute('aria-label', PROMO.texte);
+    var pic = el('picture');
+    if (PROMO.BANNIERE_TELEPHONE) {
+      var src = el('source'); src.media = '(max-width: 600px)'; src.srcset = PROMO.BANNIERE_TELEPHONE;
+      pic.appendChild(src);
+    }
+    var im = el('img'); im.src = PROMO.BANNIERE_ORDINATEUR; im.alt = PROMO.texte;
+    pic.appendChild(im);
+    b.appendChild(pic);
   } else {
     b.textContent = '🎁 ' + PROMO.texte;
   }
