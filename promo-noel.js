@@ -146,6 +146,8 @@
   function fermer() { voile.classList.remove('ouvert'); if (clochette) { clochette.pause(); } }
   b.addEventListener('click', ouvrir);
   x.addEventListener('click', fermer);
+  // « Ouvrir la liseuse » : la liseuse s'ouvre dans un nouvel onglet et la fenêtre se ferme (la clochette s'arrête)
+  lien.addEventListener('click', function () { setTimeout(fermer, 0); });
   voile.addEventListener('click', function (e) { if (e.target === voile) { fermer(); } });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { fermer(); } });
   if (window.ResizeObserver) { new ResizeObserver(function () { if (voile.classList.contains('ouvert')) { placer(); } }).observe(fen); }
