@@ -1,5 +1,5 @@
 /*
-  Promotion « Livre gratuit de Noël » (décembre 2026) : bannière cliquable en haut des pages d'accueil
+  Promotion « Livre gratuit de Noël » (décembre 2026) : bannière cliquable sous « Maison d'édition québécoise » des pages d'accueil
   (visiteur, lecteur, auteur) et fenêtre qui ne contient que le bouton « Ouvrir la liseuse ».
   Documentation : Docs\Proposition-promotion-livre-gratuit-liseuse.md.
 
@@ -36,7 +36,7 @@
 
   var css = document.createElement('style');
   css.textContent =
-    '.pn-barre{position:relative;z-index:50;display:flex;justify-content:center;padding:10px 12px;background:linear-gradient(90deg,#0f4a3a,#17704f 50%,#0f4a3a);border-bottom:2px solid #e52530}' +
+    '.pn-barre{position:relative;z-index:50;display:flex;justify-content:center;padding:14px 12px 10px}' +
     '.pn-barre button{display:inline-flex;align-items:center;gap:10px;background:#e52530;color:#fff;font:700 16px Arial,Helvetica,sans-serif;border:0;border-radius:9px;padding:11px 20px;cursor:pointer}' +
     '.pn-barre button:hover{filter:brightness(1.12)}' +
     '.pn-barre button:focus-visible{outline:2px solid #fff;outline-offset:3px}' +
@@ -100,7 +100,10 @@
 
   function montrer() {
     if (barre.parentNode) { return; }
-    document.body.insertBefore(barre, document.body.firstChild);
+    // Sous le titre de la marque (« Maison d'édition québécoise »), dans l'en-tête ; sinon tout en haut de la page
+    var marque = document.querySelector('.marque');
+    if (marque && marque.parentNode) { marque.parentNode.insertBefore(barre, marque.nextSibling); }
+    else { document.body.insertBefore(barre, document.body.firstChild); }
     document.body.appendChild(voile);
   }
   if (!PROMO.SEULEMENT_DEV || /[?&]dev=1(&|$)/.test(location.search)) { montrer(); }
