@@ -1,6 +1,6 @@
 /*
   Promotion « Livre gratuit de Noël » (décembre 2026) : bannière cliquable sous « Maison d'édition québécoise » des pages d'accueil
-  (visiteur, lecteur, auteur) et fenêtre (couverture, texte, date de fin et bouton « Ouvrir la liseuse »).
+  (visiteur, lecteur, auteur) et fenêtre (couverture, texte, date de fin et bouton « Ouvrir la liseuse ») qui joue une clochette à l'ouverture.
   Documentation : Docs\Proposition-promotion-livre-gratuit-liseuse.md.
 
   À adapter à chaque promotion : le bloc PROMO ci-dessous (code, date de fin, texte de la bannière).
@@ -24,6 +24,7 @@
     titre: 'La chambre numéro 5',
     auteur: 'Martin Couture',
     couverture: 'promo-noel-couverture.jpg',
+    son: 'promo-noel-clochette.mp3',
     bouton: 'Ouvrir la liseuse',
     BANNIERE_IMAGE: '',
     SEULEMENT_DEV: true,
@@ -119,8 +120,18 @@
     var max = Math.max(0, h - fen.offsetHeight - 12);
     fen.style.top = Math.min(Math.max(ancre - 10, 12), max) + 'px';
   }
-  function ouvrir() { voile.classList.add('ouvert'); placer(); }
-  function fermer() { voile.classList.remove('ouvert'); }
+  // Clochette à l'ouverture de la fenêtre (le clic sur la bannière autorise le son) ; elle s'arrête à la fermeture
+  var clochette = null;
+  function sonner() {
+    try {
+      if (!clochette) { clochette = new Audio(PROMO.son); clochette.preload = 'auto'; }
+      clochette.currentTime = 0;
+      var essai = clochette.play();
+      if (essai && essai.catch) { essai.catch(function () { /* son refusé par le navigateur : la fenêtre s'ouvre quand même */ }); }
+    } catch (e) { /* son indisponible */ }
+  }
+  function ouvrir() { voile.classList.add('ouvert'); placer(); sonner(); }
+  function fermer() { voile.classList.remove('ouvert'); if (clochette) { clochette.pause(); } }
   b.addEventListener('click', function (e) { ancre = e.pageY; ouvrir(); });
   x.addEventListener('click', fermer);
   voile.addEventListener('click', function (e) { if (e.target === voile) { fermer(); } });
