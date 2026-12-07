@@ -54,9 +54,12 @@ body{color:#fff;font-family:var(--tbl-font-body);line-height:1.5}
 <div class="page" id="page">
   <section class="pg chargement" aria-busy="true"><span class="roue" aria-hidden="true"></span>Chargement de l’extrait…</section>
 </div>
+<script src="liseuse-adresse.js?v=19a14c4 · 2026-12-07 07:19"></script>
 <script>
 (function () {
   var page = document.getElementById('page');
+  // DEV ou PROD : la page Wix envoie dev (vrai si la personne est sur DEV002) avec le livre ; PROD par défaut.
+  var modeDev = false;
   var IMAGE_TITRE = 'https://static.wixstatic.com/media/26b968_6b43467106ca4b19ab9fdca95ae3c9fd~mv2.png';
   function bloc(type, runs, niveau) { var b = { type: type, runs: runs }; if (niveau) { b.niveau = niveau; } return b; }
   // Démonstration : le vrai extrait du livre « lodt » (Livres.extrait)
@@ -125,7 +128,8 @@ body{color:#fff;font-family:var(--tbl-font-body);line-height:1.5}
       lire.addEventListener('click', function () {
         var w = null;
         var id = /^[0-9a-f-]{36}$/i.test(String(X.liseuse)) ? String(X.liseuse) : '';
-        if (id) { try { w = window.open('liseuse.html?onglet=1&extrait=' + encodeURIComponent(id) + '&v=' + Date.now(), 'liseuse-extrait-' + Date.now()); } catch (e) { w = null; } }
+        // Adresse selon DEV002 (règle unique liseuse-adresse.js) : PROD = liseuse.editionstbl.ca, DEV = copie GitHub Pages.
+        if (id && window.TBLLiseuse) { try { w = window.open(TBLLiseuse.adresse({ dev: modeDev, extrait: id }), 'liseuse-extrait-' + Date.now()); } catch (e) { w = null; } }
         if (!w) { demander('tbl-livre:liseuseExtrait'); }
       });
       carte.appendChild(lire);
@@ -143,7 +147,7 @@ body{color:#fff;font-family:var(--tbl-font-body);line-height:1.5}
   var recu = false;
   window.addEventListener('message', function (ev) {
     var d = ev.data;
-    if (d && d.type === 'tbl-livre') { recu = true; afficher(d.livre); }
+    if (d && d.type === 'tbl-livre') { recu = true; modeDev = d.dev === true; afficher(d.livre); }
   });
   if (window.parent === window) { afficherDemo(); return; }
   window.parent.postMessage({ type: 'tbl-livre:pret' }, '*');
