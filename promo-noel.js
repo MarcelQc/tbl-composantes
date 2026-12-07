@@ -144,6 +144,19 @@
     } catch (e) { /* son indisponible */ }
   }
   function ouvrir() { voile.classList.add('ouvert'); placer(); sonner(); }
+  // Ouverture demandée par l'adresse de la page (…/?promo=noel) : la page Wix envoie « tbl-promo:ouvrir ». Une seule fois.
+  // Sans clic, le navigateur refuse le son : il est rejoué au premier toucher ou clic dans la fenêtre.
+  var ouverteParAdresse = false;
+  window.addEventListener('message', function (e) {
+    var m = e.data || {};
+    if (m.type !== 'tbl-promo:ouvrir' || ouverteParAdresse) { return; }
+    ouverteParAdresse = true;
+    montrer();
+    ouvrir();
+    var rejouer = function () { document.removeEventListener('pointerdown', rejouer, true); document.removeEventListener('keydown', rejouer, true); if (voile.classList.contains('ouvert') && clochette && clochette.paused && clochette.currentTime === 0) { sonner(); } };
+    document.addEventListener('pointerdown', rejouer, true);
+    document.addEventListener('keydown', rejouer, true);
+  });
   function fermer() { voile.classList.remove('ouvert'); if (clochette) { clochette.pause(); } }
   b.addEventListener('click', ouvrir);
   x.addEventListener('click', fermer);
