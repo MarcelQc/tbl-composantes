@@ -196,7 +196,6 @@
   fen.appendChild(el('p', 'pn-fin', 'Offert jusqu’au ' + finFr + '.'));
   fen.appendChild(connexion);
   fen.appendChild(lien);
-  fen.appendChild(el('p', 'pn-petit', 'Votre compte garde vos livres et votre page de lecture sur tous vos appareils.'));
   voile.appendChild(fen);
 
   // Fenêtre posée en haut du cadre (demande de Marcel du 7 décembre 2026 : plus haut que le bouton cliqué)
