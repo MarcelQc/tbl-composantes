@@ -147,7 +147,7 @@ textarea:focus{border-color:var(--or);outline:none}
 .livre .achat-livre{font-size:.76rem;color:var(--muted);margin:2px 0 0}
 /* Livre gratuit de Noël : bannière GRATUIT en coin (promotion, serveur : backend/promotions.js) */
 .livre.gratuit{position:relative;overflow:hidden;border-color:#e52530}
-.bandeau-gratuit{position:absolute;top:16px;left:-34px;width:120px;transform:rotate(-40deg);background:#e52530;color:#fff;font-style:normal;font-weight:700;font-size:.7rem;letter-spacing:.08em;text-align:center;padding:4px 0;box-shadow:0 2px 6px rgba(0,0,0,.5);pointer-events:none}
+.bandeau-gratuit{position:absolute;top:30px;left:-56px;width:180px;white-space:nowrap;transform:rotate(-40deg);background:#e52530;color:#fff;font-style:normal;font-weight:700;font-size:.62rem;letter-spacing:.05em;text-align:center;padding:4px 0;box-shadow:0 2px 6px rgba(0,0,0,.5);pointer-events:none}
 .livre.gratuit .achat-livre{color:#ffd37a}
 .etat-livres{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;flex:1;padding:20px}
 .etat-livres h2{margin:0 0 10px}
@@ -368,7 +368,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--tbl-blue);outline:non
 
 </main>
 
-<script src="liseuse-adresse.js?v=190cd31 · 2026-12-07 12:07"></script>
+<script src="liseuse-adresse.js?v=a152807 · 2026-12-07 12:17"></script>
 <script>
 (function () {
 'use strict';
@@ -500,9 +500,9 @@ function surEspace(msg) {
 function estAdmin() { return !!(etat.donnees && etat.donnees.membre && etat.donnees.membre.role === 'admin'); }
 
 // ===== Version publiée =====
-// 190cd31 · 2026-12-07 12:07 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
+// a152807 · 2026-12-07 12:17 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
 // et date, heure du Québec). Administrateur : le numéro et la date ; autres membres : la date seulement.
-var VERSION_TBL = '190cd31 · 2026-12-07 12:07';
+var VERSION_TBL = 'a152807 · 2026-12-07 12:17';
 function texteVersion(admin) {
   // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
   if (VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0) { return 'Version locale (non publiée)'; }
@@ -1191,7 +1191,7 @@ function carteLivre(l) {
   carte.setAttribute('tabindex', '0');
   carte.setAttribute('aria-pressed', l.id === etat.livreChoisi ? 'true' : 'false');
   carte.setAttribute('aria-label', l.titre + (l.auteur ? ', ' + l.auteur : ''));
-  if (l.gratuit) { carte.classList.add('gratuit'); carte.appendChild(el('em', 'bandeau-gratuit', 'GRATUIT')); }
+  if (l.gratuit) { carte.classList.add('gratuit'); carte.appendChild(el('em', 'bandeau-gratuit', (l.promoLabel || 'GRATUIT').toUpperCase())); }
   carte.addEventListener('click', function () { choisirLivre(l.id); });
   carte.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choisirLivre(l.id); }
@@ -1208,7 +1208,7 @@ function carteLivre(l) {
   carte.appendChild(el('h3', 'titre-livre', l.titre));
   carte.appendChild(el('p', 'auteur-livre', l.auteur || ' '));
   var lignesEtat = 0;
-  if (l.gratuit) { carte.appendChild(el('p', 'achat-livre', 'Offert jusqu’au ' + jourMoisFr(l.finGratuit))); lignesEtat += 1; }
+  if (l.gratuit) { carte.appendChild(el('p', 'achat-livre', 'Gratuit jusqu’au ' + jourMoisFr(l.finGratuit))); lignesEtat += 1; }
   else if (l.dateAchat) { carte.appendChild(el('p', 'achat-livre', 'Acheté le ' + fmtDate.format(new Date(l.dateAchat)))); lignesEtat += 1; }
   else if (l.deLAuteur) { carte.appendChild(el('p', 'achat-livre', 'Votre livre')); lignesEtat += 1; } // auteur : ses livres sont là sans achat
   if (l.liseuse === false) { carte.appendChild(el('p', 'achat-livre', 'Pas en format EPUB')); lignesEtat += 1; }
