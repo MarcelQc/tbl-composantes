@@ -56,7 +56,11 @@
     '.pn-ruban{position:absolute;right:-22px;bottom:70px;background:#e52530;color:#fff;font-weight:700;font-size:.8rem;padding:6px 12px;border-radius:5px;transform:rotate(8deg);box-shadow:0 6px 18px rgba(0,0,0,.5);letter-spacing:.5px}' +
     '.pn-fenetre h1{font-size:1.5rem;margin:18px 0 4px;color:#fff}.pn-sous{color:#cfeee0;font-size:.92rem;margin:0 0 14px}.pn-texte{font-size:1rem;line-height:1.5;margin:0 0 6px}.pn-fin{color:#ffe08a;font-size:.88rem;margin:10px 0 18px}.pn-petit{color:#cfeee0;font-size:.78rem;margin:14px 0 0}' +
     '.pn-fenetre .pn-ouvrir{display:inline-block;background:#e52530;color:#fff;font:700 16px Arial,Helvetica,sans-serif;border-radius:9px;padding:13px 22px;text-decoration:none}' +
-    '.pn-fenetre .pn-ouvrir:hover{filter:brightness(1.12)}';
+    '.pn-fenetre .pn-ouvrir:hover{filter:brightness(1.12)}' +
+    '.pn-fenetre .pn-connexion{display:block;width:100%;max-width:300px;margin:0 auto 10px;box-sizing:border-box;background:#fff;color:#0f4a3a;font:700 16px Arial,Helvetica,sans-serif;border:0;border-radius:9px;padding:13px 22px;cursor:pointer}' +
+    '.pn-fenetre .pn-connexion:hover{filter:brightness(.94)}' +
+    '.pn-fenetre .pn-connexion[disabled]{background:rgba(255,255,255,.25);color:#e8fff4;cursor:default;filter:none}' +
+    '.pn-fenetre .pn-ouvrir.pn-off{opacity:.4;pointer-events:none;cursor:default;filter:grayscale(.4)}';
   document.head.appendChild(css);
 
   function el(tag, classe, texte) { var e = document.createElement(tag); if (classe) { e.className = classe; } if (texte) { e.textContent = texte; } return e; }
@@ -91,6 +95,32 @@
     ? TBLLiseuse.adresse({ dev: false, livre: PROMO.livreId, retour: 'https://www.editionstbl.ca/' })
     : 'https://liseuse.editionstbl.ca/?livre=' + PROMO.livreId;
   lien.target = '_blank'; lien.rel = 'noopener';
+  // Connexion : « Se connecter » tant que la personne n'est pas connectée ; « Ouvrir la liseuse » n'est accessible qu'une fois
+  // connectée. La page Wix dit l'état ({ type: 'tbl-promo:membre', connecte }) et ouvre la fenêtre de connexion de Wix quand la
+  // boîte envoie { type: 'tbl-promo:connexion' } ; la fenêtre de la promotion reste ouverte pendant ce temps. Sans réponse de
+  // la page (état inconnu), le bouton « Ouvrir la liseuse » reste accessible et la liseuse demande elle-même la connexion.
+  var connexion = el('button', 'pn-connexion', 'Se connecter');
+  connexion.type = 'button';
+  connexion.hidden = true;
+  function etatMembre(connecte) {
+    if (connecte === null || connecte === undefined) {
+      connexion.hidden = true; lien.classList.remove('pn-off'); lien.removeAttribute('aria-disabled'); lien.tabIndex = 0;
+      return;
+    }
+    connexion.hidden = false;
+    connexion.disabled = !!connecte;
+    connexion.textContent = connecte ? '✓ Connecté' : 'Se connecter';
+    lien.classList.toggle('pn-off', !connecte);
+    if (connecte) { lien.removeAttribute('aria-disabled'); lien.tabIndex = 0; } else { lien.setAttribute('aria-disabled', 'true'); lien.tabIndex = -1; }
+  }
+  connexion.addEventListener('click', function () {
+    try { window.parent.postMessage({ type: 'tbl-promo:connexion' }, '*'); } catch (e) { /* hors de Wix */ }
+  });
+  lien.addEventListener('click', function (e) { if (lien.classList.contains('pn-off')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  window.addEventListener('message', function (e) {
+    var m = e.data || {};
+    if (m.type === 'tbl-promo:membre') { etatMembre(!!m.connecte); }
+  });
   var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   var fp = PROMO.fin.split('-');
   var finFr = parseInt(fp[2], 10) + ' ' + MOIS[parseInt(fp[1], 10) - 1] + ' ' + fp[0];
@@ -119,8 +149,9 @@
   var titre = el('h1', '', 'Un livre offert pour Noël');
   fen.appendChild(x); fen.appendChild(gh); fen.appendChild(couv); fen.appendChild(titre);
   fen.appendChild(el('p', 'pn-sous', PROMO.titre + ', de ' + PROMO.auteur));
-  fen.appendChild(el('p', 'pn-texte', 'Pour Noël nous vous offrons un livre complet. Connectez-vous ou créez votre compte gratuit pour l’ouvrir.'));
+  fen.appendChild(el('p', 'pn-texte', 'Pour Noël nous vous offrons un livre complet. Connectez-vous à votre compte pour l’ouvrir.'));
   fen.appendChild(el('p', 'pn-fin', 'Offert jusqu’au ' + finFr + '.'));
+  fen.appendChild(connexion);
   fen.appendChild(lien);
   fen.appendChild(el('p', 'pn-petit', 'Votre compte garde vos livres et votre page de lecture sur tous vos appareils.'));
   voile.appendChild(fen);
@@ -149,6 +180,7 @@
   var ouverteParAdresse = false;
   window.addEventListener('message', function (e) {
     var m = e.data || {};
+    if (m.type === 'tbl-promo:rouvrir') { montrer(); if (!voile.classList.contains('ouvert')) { voile.classList.add('ouvert'); placer(); } return; }
     if (m.type !== 'tbl-promo:ouvrir' || ouverteParAdresse) { return; }
     ouverteParAdresse = true;
     montrer();
