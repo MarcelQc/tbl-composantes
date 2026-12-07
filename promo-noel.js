@@ -9,9 +9,10 @@
     La vraie vérification de la date et de la connexion se fait dans la liseuse (le serveur décide).
   - Le bouton ouvre la liseuse (liseuse.editionstbl.ca/?livre=<fiche>) dans un nouvel onglet. La liseuse oblige la personne à se
     connecter à Wix avant d'ouvrir le livre. Le serveur décide de la gratuité (Livres.promoDate, backend/promotions.js).
-  - Version DEV : tant que SEULEMENT_DEV est vrai, la bannière n'apparaît que pour les courriels inscrits sur DEV002
-    (la page Wix l'indique par le message « tbl-dev »). Essai hors de Wix : ajouter ?dev=1 à l'adresse.
-  La fenêtre s'ouvre à la hauteur du bouton cliqué (règle TBL, modèle Web\editeur-facebook.html).
+  - Bannière visible de tous (SEULEMENT_DEV est faux). La gratuité du livre, elle, reste réservée à DEV002 côté serveur
+    (CLE_DEV dans backend/promotions.js d'editionstbl) : les autres personnes arrivent dans la liseuse sans le livre gratuit.
+    Pour réserver de nouveau la bannière à DEV002 : SEULEMENT_DEV à vrai (essai hors de Wix : ?dev=1).
+  La fenêtre s'ouvre en haut du cadre (demande de Marcel, exception à la règle « à la hauteur du bouton »).
   Chargé après liseuse-adresse.js : <script src="promo-noel.js?v=__TBL_VERSION__"></script>
 */
 (function () {
@@ -28,7 +29,7 @@
     // Images de la bannière (vide = bouton rouge en attendant) : ordinateur par défaut, téléphone sous 600 px de large
     BANNIERE_ORDINATEUR: 'promo-noel-banniere-ordinateur.gif',
     BANNIERE_TELEPHONE: 'promo-noel-banniere-telephone.gif',
-    SEULEMENT_DEV: true,
+    SEULEMENT_DEV: false, // vrai : bannière réservée aux courriels de DEV002 (message « tbl-dev » de la page Wix)
     livreId: '45e35a78-ffe6-48b6-8fe4-f9fd96dfcb5f' // fiche Livres de La chambre numéro 5
   };
 
