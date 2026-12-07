@@ -121,6 +121,49 @@
     var m = e.data || {};
     if (m.type === 'tbl-promo:membre') { etatMembre(!!m.connecte); }
   });
+  // Liseuse DEV (clé DEV002, message « tbl-dev » de la page Wix) : l'onglet GitHub Pages ne peut pas lire le livre seul. Cette
+  // fenêtre sert de relais, comme l'Espace Lecteur : l'onglet demande (liseuseOuvrir, liseuseSignaler, liseuseEnregistrer),
+  // la boîte transmet à la page Wix ({ type: 'tbl-promo:liseuse', demande }) et renvoie la réponse reçue ({ type: 'tbl-promo:liseuseReponse', reponse }).
+  var enDev = false;
+  var ongletDev = null;
+  var minuteriePresentation = null;
+  function ongletVivant() { try { return !!ongletDev && !ongletDev.closed; } catch (e) { return false; } }
+  function origineDev() { return window.TBLLiseuse ? TBLLiseuse.ORIGINE_DEV : 'https://marcelqc.github.io'; }
+  function presenterRelais() {
+    clearInterval(minuteriePresentation);
+    var essais = 0;
+    minuteriePresentation = setInterval(function () {
+      essais += 1;
+      if (!ongletVivant() || essais > 30) { clearInterval(minuteriePresentation); return; }
+      try { ongletDev.postMessage({ type: 'liseuseRelais' }, origineDev()); } catch (e) { /* onglet fermé */ }
+    }, 500);
+  }
+  window.addEventListener('message', function (e) {
+    var m = e.data || {};
+    if (m.type === 'tbl-dev') { enDev = m.dev === true; return; }
+    if (m.type === 'tbl-promo:liseuseReponse') {
+      if (ongletVivant() && m.reponse) { try { ongletDev.postMessage(m.reponse, origineDev()); } catch (err) { /* onglet fermé */ } }
+      return;
+    }
+    if (!ongletVivant() || e.source !== ongletDev || e.origin !== origineDev()) { return; }
+    if (m.type === 'liseuseRelaisOk') { clearInterval(minuteriePresentation); return; }
+    if (/^liseuse(Ouvrir|Signaler|Enregistrer)$/.test(m.type || '')) {
+      clearInterval(minuteriePresentation);
+      try { window.parent.postMessage({ type: 'tbl-promo:liseuse', demande: m }, '*'); } catch (err) { /* hors de Wix */ }
+    }
+  });
+  function ouvrirLiseuseDev(e) {
+    if (!enDev || window.parent === window || lien.classList.contains('pn-off') || !window.TBLLiseuse) { return; }
+    e.preventDefault();
+    var adresseDev = TBLLiseuse.adresse({ dev: true, onglet: true, livre: PROMO.livreId, retour: 'https://www.editionstbl.ca/' });
+    var w = null;
+    try { w = window.open(adresseDev, 'liseuse-noel-' + Date.now()); } catch (err) { w = null; }
+    if (!w) { window.open(lien.href, '_blank'); return; } // onglet bloqué : liseuse du sous-domaine
+    ongletDev = w;
+    try { w.focus(); } catch (err) { /* le navigateur garde la main */ }
+    presenterRelais();
+  }
+  lien.addEventListener('click', ouvrirLiseuseDev);
   var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   var fp = PROMO.fin.split('-');
   var finFr = parseInt(fp[2], 10) + ' ' + MOIS[parseInt(fp[1], 10) - 1] + ' ' + fp[0];
