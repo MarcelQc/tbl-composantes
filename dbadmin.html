@@ -1792,8 +1792,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=b81ab1e · 2026-12-07 13:28"></script>
-<script src="liseuse-adresse.js?v=b81ab1e · 2026-12-07 13:28"></script>
+<script src="paiement-stripe.js?v=dcb3959 · 2026-12-07 13:37"></script>
+<script src="liseuse-adresse.js?v=dcb3959 · 2026-12-07 13:37"></script>
 <script>
 (function () {
   'use strict';
@@ -1801,9 +1801,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     b81ab1e · 2026-12-07 13:28 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     dcb3959 · 2026-12-07 13:37 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = 'b81ab1e · 2026-12-07 13:28';
+  var VERSION_TBL = 'dcb3959 · 2026-12-07 13:37';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -2997,6 +2997,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     var cond = document.getElementById('lt-conducteur');
     cond.textContent = invalide ? '' : (c.livre ? ltConducteur() : 'Choisissez un livre.');
     document.getElementById('lt-copier').disabled = !c.livre || !!invalide;
+    var promo = document.getElementById('lt-promo');
+    if (promo) { promo.textContent = invalide ? '' : ltAdressePromo(); document.getElementById('lt-copier-promo').disabled = !!invalide; }
   }
 
   // URL du conducteur (page Laliseuse) que le programmeur colle sur un bouton ou une image en mode création : elle
@@ -3011,9 +3013,17 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     return TBLLiseuse.conducteur(o);
   }
 
-  function ltCopier() {
-    var texte = ltConducteur();
-    var fini = function () { var bc = document.getElementById('lt-copier'); if (bc) { bc.textContent = 'Copié ✓'; setTimeout(function () { bc.textContent = 'Copier'; }, 1500); } ltEtat('URL copiée : ' + texte); ltNoter('URL du conducteur copiée : ' + texte); };
+  // URL de la promotion de Noël (ouvre l'accueil avec la fenêtre de Noël déjà ouverte, Webpromo-noel.js). Le partnerId choisi plus haut
+  // s'ajoute à l'adresse pour suivre une publicité.
+  function ltAdressePromo() {
+    var c = ltChoix();
+    return 'https://www.editionstbl.ca/?promo=noel' + (c.partnerid ? '&partnerid=' + encodeURIComponent(c.partnerid) : '');
+  }
+
+  function ltCopier(promo) {
+    var texte = promo === true ? ltAdressePromo() : ltConducteur();
+    var idBouton = promo === true ? 'lt-copier-promo' : 'lt-copier';
+    var fini = function () { var bc = document.getElementById(idBouton); if (bc) { bc.textContent = 'Copié ✓'; setTimeout(function () { bc.textContent = 'Copier'; }, 1500); } ltEtat('URL copiée : ' + texte); ltNoter((promo === true ? 'URL de la promo de Noël copiée : ' : 'URL du conducteur copiée : ') + texte); };
     var secours = function () {
       var z = document.createElement('textarea');
       z.value = texte; z.style.position = 'fixed'; z.style.opacity = '0';
@@ -3168,6 +3178,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       '<p class="lt-adresse-titre">Adresse qui sera ouverte par ce bouton :</p><p class="lt-adresse" id="lt-adresse"></p>' +
       '<p class="lt-adresse-titre"><strong>URL à utiliser sur un bouton ou une image</strong> (mode création Wix, choisit seule DEV ou PROD) :</p><div class="lt-champ"><p class="lt-adresse" id="lt-conducteur"></p>' +
         '<button class="btn btn-sm lt-copier" type="button" id="lt-copier" title="Copier l’URL" aria-label="Copier l’URL" disabled>Copier</button></div>' +
+      '<p class="lt-adresse-titre"><strong>URL de la promo de Noël</strong> (ouvre l’accueil avec la fenêtre du livre gratuit, jusqu’au 4 janvier ; le partnerId choisi s’ajoute) :</p><div class="lt-champ"><p class="lt-adresse" id="lt-promo"></p>' +
+        '<button class="btn btn-sm lt-copier" type="button" id="lt-copier-promo" title="Copier l’URL de la promo" aria-label="Copier l’URL de la promo">Copier</button></div>' +
       '<div class="bd-barre">' +
         '<button class="btn btn-primary" type="button" id="lt-ouvrir" disabled>Ouvrir la liseuse</button>' +
         '<button class="btn" type="button" id="lt-verifier">Vérifier les appels</button>' +
@@ -3183,7 +3195,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     document.getElementById('lt-mode-prod').addEventListener('click', function () { ltBasculer(false); });
     document.getElementById('lt-ouvrir').addEventListener('click', ltOuvrir);
     document.getElementById('lt-verifier').addEventListener('click', ltVerifier);
-    document.getElementById('lt-copier').addEventListener('click', ltCopier);
+    document.getElementById('lt-copier').addEventListener('click', function () { ltCopier(); });
+    document.getElementById('lt-copier-promo').addEventListener('click', function () { ltCopier(true); });
+    ltAfficherAdresse();
     document.getElementById('lt-partner').addEventListener('change', function () {
       document.getElementById('lt-partner-libre-zone').hidden = this.value !== '*';
       ltAfficherAdresse();
