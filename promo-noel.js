@@ -1,6 +1,6 @@
 /*
   Promotion « Livre gratuit de Noël » (décembre 2026) : bannière cliquable sous « Maison d'édition québécoise » des pages d'accueil
-  (visiteur, lecteur, auteur) et fenêtre qui ne contient que le bouton « Ouvrir la liseuse ».
+  (visiteur, lecteur, auteur) et fenêtre (couverture, texte, date de fin et bouton « Ouvrir la liseuse »).
   Documentation : Docs\Proposition-promotion-livre-gratuit-liseuse.md.
 
   À adapter à chaque promotion : le bloc PROMO ci-dessous (code, date de fin, texte de la bannière).
@@ -21,6 +21,9 @@
     code: 'CH5-NOEL',
     fin: '2027-01-04',
     texte: 'Un livre gratuit pour Noël',
+    titre: 'La chambre numéro 5',
+    auteur: 'Martin Couture',
+    couverture: 'promo-noel-couverture.jpg',
     bouton: 'Ouvrir la liseuse',
     BANNIERE_IMAGE: '',
     SEULEMENT_DEV: true,
@@ -42,9 +45,14 @@
     '.pn-barre button:focus-visible{outline:2px solid #fff;outline-offset:3px}' +
     '.pn-barre button.pn-image{padding:0;background:none;border-radius:0}.pn-barre button.pn-image img{display:block;max-width:100%;height:auto}' +
     '.pn-voile{position:absolute;left:0;top:0;width:100%;z-index:60;background:rgba(0,0,0,.6);display:none}.pn-voile.ouvert{display:block}' +
-    '.pn-fenetre{position:absolute;left:50%;transform:translateX(-50%);width:min(380px,calc(100% - 24px));background:radial-gradient(ellipse at 50% 0,#2a9d6a,#17704f 45%,#0f4a3a);border:1px solid #3fb386;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.7);padding:44px 28px 30px;text-align:center}' +
-    '.pn-fermer{position:absolute;top:10px;right:12px;width:30px;height:30px;border-radius:50%;border:1px solid #3fb386;background:rgba(0,0,0,.35);color:#fff;font-size:16px;line-height:1;cursor:pointer}' +
-    '.pn-fenetre .pn-ouvrir{display:inline-block;background:#e52530;color:#fff;font:700 17px Arial,Helvetica,sans-serif;border-radius:9px;padding:14px 26px;text-decoration:none}' +
+    '.pn-fenetre{position:absolute;left:50%;transform:translateX(-50%);width:min(460px,calc(100% - 24px));background:radial-gradient(ellipse at 50% 0,#2a9d6a 0%,#17704f 45%,#0f4a3a 100%);border:1px solid #3fb386;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.7);padding:64px 28px 26px;text-align:center;overflow:hidden;color:#f5f5f5;font-family:Arial,Helvetica,sans-serif}' +
+    '.pn-fermer{position:absolute;top:10px;right:12px;z-index:3;width:30px;height:30px;border-radius:50%;border:1px solid #3fb386;background:rgba(0,0,0,.45);color:#fff;font-size:16px;line-height:1;cursor:pointer}' +
+    '.pn-gh{position:absolute;top:0;left:0;width:100%;height:56px;z-index:2}.pn-fil{fill:none;stroke:#0a2a20;stroke-width:2.2}.pn-douille{fill:#2c3a30}' +
+    '.pn-ampoule{animation:pnclig var(--d,2.4s) ease-in-out var(--r,0s) infinite;transform-box:fill-box;transform-origin:center}@keyframes pnclig{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}' +
+    '.pn-couv{position:relative;width:190px;margin:6px auto 4px}.pn-couv img{display:block;width:100%;border-radius:4px;box-shadow:0 10px 26px rgba(0,0,0,.7)}' +
+    '.pn-ruban{position:absolute;right:-22px;bottom:70px;background:#e52530;color:#fff;font-weight:700;font-size:.8rem;padding:6px 12px;border-radius:5px;transform:rotate(8deg);box-shadow:0 6px 18px rgba(0,0,0,.5);letter-spacing:.5px}' +
+    '.pn-fenetre h1{font-size:1.5rem;margin:18px 0 4px;color:#fff}.pn-sous{color:#cfeee0;font-size:.92rem;margin:0 0 14px}.pn-texte{font-size:1rem;line-height:1.5;margin:0 0 6px}.pn-fin{color:#ffe08a;font-size:.88rem;margin:10px 0 18px}.pn-petit{color:#cfeee0;font-size:.78rem;margin:14px 0 0}' +
+    '.pn-fenetre .pn-ouvrir{display:inline-block;background:#e52530;color:#fff;font:700 16px Arial,Helvetica,sans-serif;border-radius:9px;padding:13px 22px;text-decoration:none}' +
     '.pn-fenetre .pn-ouvrir:hover{filter:brightness(1.12)}';
   document.head.appendChild(css);
 
@@ -68,7 +76,39 @@
   var x = el('button', 'pn-fermer', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Fermer');
   var lien = el('a', 'pn-ouvrir', PROMO.bouton);
   lien.href = PROMO.adresse; lien.target = '_top';
-  fen.appendChild(x); fen.appendChild(lien); voile.appendChild(fen);
+  var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  var fp = PROMO.fin.split('-');
+  var finFr = parseInt(fp[2], 10) + ' ' + MOIS[parseInt(fp[1], 10) - 1] + ' ' + fp[0];
+
+  // Guirlande lumineuse du haut de la fenêtre
+  var NS = 'http://www.w3.org/2000/svg';
+  var COULEURS = ['#e52530', '#ffc83d', '#4cc38a', '#5b9bf0'];
+  function noeud(nom, attrs, parent) { var n = document.createElementNS(NS, nom); for (var k in attrs) { n.setAttribute(k, attrs[k]); } parent.appendChild(n); return n; }
+  var gh = document.createElementNS(NS, 'svg');
+  gh.setAttribute('class', 'pn-gh'); gh.setAttribute('viewBox', '0 0 460 56'); gh.setAttribute('preserveAspectRatio', 'none'); gh.setAttribute('aria-hidden', 'true');
+  (function () {
+    var pts = [], i;
+    for (i = 0; i <= 13; i += 1) { pts.push([460 * i / 13, 17 + Math.sin(Math.PI * i / 13) * 16]); }
+    noeud('path', { d: 'M' + pts.map(function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' L'), 'class': 'pn-fil' }, gh);
+    pts.forEach(function (p, j) {
+      noeud('rect', { x: p[0] - 2, y: p[1] - 1, width: 4, height: 5, 'class': 'pn-douille' }, gh);
+      var a = noeud('ellipse', { cx: p[0], cy: p[1] + 8, rx: 3.5, ry: 5, fill: COULEURS[j % 4], 'class': 'pn-ampoule' }, gh);
+      a.style.setProperty('--d', (1.4 + (j % 5) * 0.5) + 's'); a.style.setProperty('--r', '-' + (j * 0.37).toFixed(2) + 's');
+      a.style.filter = 'drop-shadow(0 0 5px ' + COULEURS[j % 4] + ')';
+    });
+  })();
+
+  var couv = el('div', 'pn-couv');
+  var im2 = el('img'); im2.src = PROMO.couverture; im2.alt = 'Couverture du livre ' + PROMO.titre;
+  couv.appendChild(im2); couv.appendChild(el('span', 'pn-ruban', 'GRATUIT'));
+  var titre = el('h1', '', 'Un livre offert pour Noël');
+  fen.appendChild(x); fen.appendChild(gh); fen.appendChild(couv); fen.appendChild(titre);
+  fen.appendChild(el('p', 'pn-sous', PROMO.titre + ', de ' + PROMO.auteur));
+  fen.appendChild(el('p', 'pn-texte', 'Pour Noël nous vous offrons un livre complet. Connectez-vous ou créez votre compte gratuit pour l’ouvrir.'));
+  fen.appendChild(el('p', 'pn-fin', 'Offert jusqu’au ' + finFr + '.'));
+  fen.appendChild(lien);
+  fen.appendChild(el('p', 'pn-petit', 'Votre compte garde vos livres et votre page de lecture sur tous vos appareils.'));
+  voile.appendChild(fen);
 
   // Position du dernier clic, en coordonnées du document (le bouton peut disparaître ensuite)
   var ancre = 0;
