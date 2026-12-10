@@ -1753,6 +1753,15 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
 .app-header .barre-haut { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
 .app-header .barre-haut .version-tbl { margin: 0 auto 0 0; align-self: center; }
 .actions-haut { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Boîte de chargement (comme l'EDA) : seule visible tant que le tableau de bord n'est pas prêt */
+.chargement-carte { display: none; text-align: center; max-width: 640px; margin: 10px auto 0; padding: 22px 24px; border: 1px solid var(--tbl-line); border-radius: var(--tbl-radius); background: var(--tbl-paper); }
+.chargement-carte .version-tbl { margin: 0 0 14px; text-align: center; }
+.chargement-texte { margin: 0; color: var(--tbl-muted); }
+.spin { width: 38px; height: 38px; margin: 0 auto 14px; border: 3px solid var(--tbl-line); border-top-color: var(--tbl-orange); border-radius: 50%; animation: tour 1s linear infinite; }
+@keyframes tour { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
+body.en-chargement .chargement-carte { display: block; }
+body.en-chargement .app-header, body.en-chargement .tabs, body.en-chargement .content { display: none; }
 /* Titre comme dans l'EDA : icône ronde Admin, grand titre blanc, sous-titre */
 .titre-espace { display: flex; align-items: center; gap: .4em; margin: 6px 0 8px; font-size: clamp(1.7rem, 4vw, 2.6rem); line-height: 1.1; color: #fff; }
 .titre-espace img { width: 1.15em; height: 1.15em; flex: 0 0 auto; border-radius: 50%; }
@@ -1773,8 +1782,14 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
 .tab-btn { padding-left: 14px; padding-right: 14px; }
 </style>
 </head>
-<body>
+<body class="en-chargement">
 <div class="wrap">
+<!-- Boîte de chargement, comme dans l'EDA et l'ELC : l'entête et les sections s'affichent quand le tableau de bord est prêt. -->
+<section id="etat-chargement" class="chargement-carte" role="status" aria-live="polite">
+  <p class="version-tbl" id="version-chargement"></p>
+  <div class="spin" aria-hidden="true"></div>
+  <p class="chargement-texte">Chargement du tableau de bord…</p>
+</section>
 <header class="app-header">
   <div class="barre-haut">
     <span class="version-tbl" id="version-tbl" hidden></span>
@@ -1816,8 +1831,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=15c44c5 · 2026-12-10 07:00"></script>
-<script src="liseuse-adresse.js?v=15c44c5 · 2026-12-10 07:00"></script>
+<script src="paiement-stripe.js?v=c17a1a9 · 2026-12-10 07:07"></script>
+<script src="liseuse-adresse.js?v=c17a1a9 · 2026-12-10 07:07"></script>
 <script>
 (function () {
   'use strict';
@@ -1825,14 +1840,15 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     15c44c5 · 2026-12-10 07:00 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     c17a1a9 · 2026-12-10 07:07 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = '15c44c5 · 2026-12-10 07:00';
+  var VERSION_TBL = 'c17a1a9 · 2026-12-10 07:07';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
   }
   console.log('[dbadmin] ' + texteVersion());
+  document.getElementById('version-chargement').textContent = texteVersion();
 
   var etat = { admin: null, pret: false };
   var attentes = {};
@@ -1915,6 +1931,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     etat.demo = true;
     etat.admin = true;
     etat.pret = true;
+    document.body.classList.remove('en-chargement');
     var pv = document.getElementById('version-tbl');
     pv.textContent = 'Démonstration (mode design de l’éditeur Wix) : données fictives';
     pv.hidden = false;
@@ -1931,6 +1948,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     if (d.action === 'init') {
       etat.admin = d.admin;
       etat.pret = true;
+      document.body.classList.remove('en-chargement');
       if (etat.admin) { var pv = document.getElementById('version-tbl'); pv.textContent = texteVersion(); pv.hidden = false; }   // visible pour les administrateurs seulement
       renderTab(currentTab());
       if (etat.admin) comDemarrer(); // bouton « Commentaires » et son nombre de non-lus
