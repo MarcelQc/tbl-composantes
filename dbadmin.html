@@ -896,6 +896,9 @@ select:focus { outline: none; border-color: var(--accent); }
   overflow: hidden;
 }
 
+/* La grille montre 10 lignes (42 px + 1 px de bordure) et défile au-delà ; l'entête (35 px) reste en place. */
+.arbre-corps { max-height: 470px; overflow-y: auto; overscroll-behavior: contain; }
+
 .arbre-ligne {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 128px 92px 112px;
@@ -907,6 +910,9 @@ select:focus { outline: none; border-color: var(--accent); }
 }
 
 .arbre-entete {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   border-top: 0;
   min-height: 0;
   padding-top: 10px;
@@ -1779,8 +1785,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=7e32793 · 2026-12-10 16:18"></script>
-<script src="liseuse-adresse.js?v=7e32793 · 2026-12-10 16:18"></script>
+<script src="paiement-stripe.js?v=1f7d2ef · 2026-12-10 17:52"></script>
+<script src="liseuse-adresse.js?v=1f7d2ef · 2026-12-10 17:52"></script>
 <script>
 (function () {
   'use strict';
@@ -1788,9 +1794,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     7e32793 · 2026-12-10 16:18 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     1f7d2ef · 2026-12-10 17:52 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = '7e32793 · 2026-12-10 16:18';
+  var VERSION_TBL = '1f7d2ef · 2026-12-10 17:52';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -3894,11 +3900,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   async function initRencontres() {
     var content = document.getElementById('content');
     content.innerHTML =
-      '<h1>Rencontres</h1>' +
-      '<p class="lede">Ordres du jour de la plus récente à la plus ancienne. Les cases cochées et les commentaires sont propres au tableau de bord.</p>' +
-      '<div class="doc-actions">' +
-        '<button class="btn btn-primary" id="planifier-rencontre-btn">+ Planifier une rencontre</button>' +
-      '</div>' +
+      '<div class="taches-entete"><h1>Rencontres</h1><button class="btn btn-primary" id="planifier-rencontre-btn">+ Planifier une rencontre</button></div>' +
       '<div id="rencontres-liste" class="rencontres-liste"></div>' +
       '<div id="rencontres-archives"></div>';
 
@@ -4281,10 +4283,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     });
     blocs.push(tachesSwimlaneHtml(null, parPbi[''] || []));
     swimlanes.innerHTML =
-      '<div class="arbre-taches">' +
+      '<div class="arbre-taches"><div class="arbre-corps">' +
         '<div class="arbre-ligne arbre-entete"><span>Titre</span><span>État</span><span class="arbre-qui">Assigné à</span><span class="arbre-actions-titre"></span></div>' +
         blocs.join('') +
-      '</div>';
+      '</div></div>';
 
     swimlanes.querySelectorAll('.toggle-swimlane').forEach(function (header) {
       header.addEventListener('click', function (e) {
