@@ -720,6 +720,10 @@ input[type="text"]:focus, textarea:focus {
   flex-shrink: 0;
 }
 .rencontre-item-supprimer:hover { color: var(--rouge-texte); }
+.rencontre-item-modifier { background: none; border: none; color: var(--text-faint); font-size: 0.95rem; line-height: 1; cursor: pointer; padding: 0 4px; flex-shrink: 0; }
+.rencontre-item-modifier:hover { color: var(--accent); }
+.rencontre-subsection-titre { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.rencontre-subsection-titre h3 { margin: 0; }
 
 .rencontre-subsection { margin-top: 18px; }
 .rencontre-subsection h3 {
@@ -1744,6 +1748,20 @@ select:focus { outline: none; border-color: var(--accent); }
 input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outline: none; box-shadow: 0 0 0 2px var(--tbl-blue-soft); }
 /* Version publiée (petite ligne grise de l'entête, comme l'Espace Auteurs et la Mise en vedette) */
 .version-tbl { display: block; margin-top: 2px; font: 12px/1.4 Arial, Helvetica, sans-serif; color: var(--tbl-muted); }
+/* Entête comme dans l'EDA : version à gauche et Actualiser à droite en haut, puis le titre */
+.app-header { flex-direction: column; align-items: stretch; gap: 8px; }
+.app-header .barre-haut { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+.app-header .barre-haut .version-tbl { margin: 0 auto 0 0; align-self: center; }
+.actions-haut { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Onglet Services : cartes en grille, comme l'onglet Services de l'EDA */
+.tab-btn[data-tab="services"], .content[data-tab="services"] { --couleur: var(--tbl-orange); }
+.services-adm { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; }
+.service-adm { display: flex; flex-direction: column; gap: 6px; padding: 14px 18px; border: 1px solid var(--tbl-line); border-radius: var(--tbl-radius); background: var(--tbl-paper-2); }
+.service-adm:has(> button[hidden]) { display: none; }
+.service-adm h3 { margin: 0; font-size: 1.02rem; }
+.service-adm .desc { margin: 0; color: var(--tbl-muted); font-size: .86rem; line-height: 1.4; }
+.service-adm .tabs-actualiser { align-self: flex-start; margin-top: auto; border-color: var(--tbl-blue); color: var(--tbl-blue); background: var(--tbl-paper); }
+.service-adm .tabs-actualiser:hover { background: var(--tbl-blue-soft); }
 /* Fenêtres */
 .modal-box, .confirm-box { border-top: 4px solid var(--tbl-accent); }
 /* Onglets : la liste passe d'elle-même sur 2 lignes (ou plus) quand elle ne tient pas dans la largeur (demande de Marcel du 28 novembre 2026) */
@@ -1754,21 +1772,29 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
 <body>
 <div class="wrap">
 <header class="app-header">
+  <div class="barre-haut">
+    <span class="version-tbl" id="version-tbl" hidden></span>
+    <span class="actions-haut">
+      <button class="tabs-actualiser" type="button" id="btn-actualiser" title="Recharger le tableau de bord (seulement cette composante)">&#8635; Actualiser</button>
+    </span>
+  </div>
   <div class="brand">
     <img class="brand-logo" src="data:image/png;base64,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" alt="Éditions TBL">
     <div class="brand-text">
       <span class="brand-title">Éditions TBL</span>
       <span class="brand-subtitle">Tableau de bord</span>
-      <span class="version-tbl" id="version-tbl" hidden></span>
     </div>
   </div>
-  <button class="tabs-actualiser" type="button" id="btn-actualiser" title="Recharger le tableau de bord (seulement cette composante)">&#8635; Actualiser</button>
+</header>
+
+<!-- Boutons de l'ancien entête : ils vivent ici, puis l'onglet Services les range dans ses cartes. -->
+<div id="reserve-boutons" hidden>
   <button class="tabs-actualiser" type="button" id="btn-commentaires" title="Lire les commentaires des auteurs et y répondre" hidden>&#128232; Commentaires <span class="com-pastille" id="nb-commentaires" hidden>0</span></button>
   <button class="tabs-actualiser" type="button" id="btn-approbations" title="Demandes des auteurs qui attendent une action de l’équipe TBL" hidden>&#9989; Approbations <span class="com-pastille" id="nb-approbations" hidden>0</span></button>
   <button class="tabs-actualiser" type="button" id="btn-logs" title="Consulter les fichiers log du site (MEDIA, System/Log)" hidden>&#128196; Voir les logs</button>
   <button class="tabs-actualiser" type="button" id="btn-bd" title="Volume des collections Wix et des tables Supabase, sauvegarde vers Supabase" hidden>&#128451; Gestion de la BD</button>
   <button class="tabs-actualiser" type="button" id="btn-liseuse-test" title="Essayer les appels de la liseuse en DEV ou en PROD, avec un livre et un partnerId" hidden>&#129514; Test de la liseuse</button>
-</header>
+</div>
 
 <nav class="tabs" id="tabs" aria-label="Sections du tableau de bord">
     <button class="tab-btn" data-tab="accueil">Accueil</button>
@@ -1776,11 +1802,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     <button class="tab-btn" data-tab="rencontres">Rencontres</button>
     <button class="tab-btn" data-tab="taches">Tâches</button>
     <button class="tab-btn" data-tab="manuscrits">Manuscrits</button>
-    <button class="tab-btn" data-tab="ventes">Ventes 2026</button>
-    <button class="tab-btn" data-tab="ventes-numeriques">Ventes numériques</button>
     <button class="tab-btn" data-tab="partner-id">PartnerID</button>
     <button class="tab-btn" data-tab="publicite">Publicité</button>
     <button class="tab-btn" data-tab="documents">Documents</button>
+    <button class="tab-btn" data-tab="services">Services</button>
 </nav>
 
 <main id="content" class="content">
@@ -1792,8 +1817,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=cacba44 · 2026-12-08 21:43"></script>
-<script src="liseuse-adresse.js?v=cacba44 · 2026-12-08 21:43"></script>
+<script src="paiement-stripe.js?v=9c65dcd · 2026-12-10 06:48"></script>
+<script src="liseuse-adresse.js?v=9c65dcd · 2026-12-10 06:48"></script>
 <script>
 (function () {
   'use strict';
@@ -1801,9 +1826,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     cacba44 · 2026-12-08 21:43 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     9c65dcd · 2026-12-10 06:48 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = 'cacba44 · 2026-12-08 21:43';
+  var VERSION_TBL = '9c65dcd · 2026-12-10 06:48';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -2017,7 +2042,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
 
   /* ===================== Navigation ===================== */
 
-  var ONGLETS = ['accueil', 'forum', 'rencontres', 'taches', 'manuscrits', 'ventes', 'ventes-numeriques', 'partner-id', 'publicite', 'documents', 'facturation'];
+  var ONGLETS = ['accueil', 'forum', 'rencontres', 'taches', 'manuscrits', 'partner-id', 'publicite', 'documents', 'services', 'facturation'];
 
   function currentTab() {
     var t = location.hash.slice(1);
@@ -2037,6 +2062,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     var content = document.getElementById('content');
     content.classList.toggle('content-taches', tab === 'taches');
     content.dataset.tab = tab; // la page prend la couleur de l'onglet (style coloré)
+    rangerBoutonsServices(); // les boutons des cartes Services retournent à la réserve avant de vider la page
 
     if (!etat.admin) {
       content.innerHTML = '<h1>Accès réservé</h1>' +
@@ -2051,11 +2077,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       else if (tab === 'forum') await initForum();
       else if (tab === 'rencontres') await initRencontres();
       else if (tab === 'manuscrits') await initManuscrits();
-      else if (tab === 'ventes') await initVentes();
-      else if (tab === 'ventes-numeriques') await initVentesNumeriques();
       else if (tab === 'partner-id') await initPartnerId();
       else if (tab === 'publicite') await initPublicite();
       else if (tab === 'documents') await initDocuments();
+      else if (tab === 'services') initServices();
       else if (tab === 'facturation') await initFacturation();
       else await initTaches();
     } catch (e) {
@@ -3521,6 +3546,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
         '<input type="checkbox" class="coche-point" data-id="' + esc(it.id) + '"' + (it.coche ? ' checked' : '') + '>' +
         '<span class="rencontre-item-texte">' + esc(it.texte) + '</span>' +
       '</label>' +
+      '<button class="rencontre-item-modifier modifier-point-btn" title="Modifier ce point" data-id="' + esc(it.id) + '">&#9998;</button>' +
       '<button class="rencontre-item-supprimer supprimer-point-btn" title="Retirer ce point" data-id="' + esc(it.id) + '">&times;</button>' +
     '</div>';
   }
@@ -3531,6 +3557,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
         '<input type="checkbox" class="coche-action" data-id="' + esc(a.id) + '"' + (a.coche ? ' checked' : '') + '>' +
         '<span class="rencontre-item-texte">' + esc(a.texte) + '</span>' +
       '</label>' +
+      '<button class="rencontre-item-modifier modifier-action-btn" title="Modifier cette action" data-id="' + esc(a.id) + '">&#9998;</button>' +
     '</div>';
   }
 
@@ -3544,9 +3571,11 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       '</div>';
     }).join('') || '<p class="empty">Aucun point à l\'ordre du jour.</p>';
 
-    var actionsHtml = r.actions.length
-      ? '<div class="rencontre-subsection"><h3>Actions à suivre</h3>' + r.actions.map(actionHtml).join('') + '</div>'
-      : '';
+    var actionsHtml = '<div class="rencontre-subsection">' +
+      '<div class="rencontre-subsection-titre"><h3>Actions à suivre</h3>' +
+      '<button class="btn btn-sm ajouter-action-btn" data-id="' + esc(r.id) + '">+ Action</button></div>' +
+      (r.actions.map(actionHtml).join('') || '<p class="empty">Aucune action pour cette rencontre.</p>') +
+      '</div>';
     var notesHtml = r.notes
       ? '<div class="rencontre-subsection"><h3>Notes de rencontre</h3><div class="rencontre-original-text">' + esc(r.notes) + '</div></div>'
       : '';
@@ -3804,6 +3833,34 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     });
   }
 
+  // Fenêtre de saisie d'un texte : ajout ou modification d'un point ou d'une action.
+  // enregistrer(texte) renvoie une promesse ; la liste est ensuite rafraîchie sur la même rencontre.
+  function openTexteModal(titre, etiquette, texteInitial, libelleBouton, rencontreId, enregistrer) {
+    openModal(titre,
+      '<label style="display:block;">' + esc(etiquette) +
+        '<textarea id="texte-saisie" rows="3" maxlength="1000" style="width:100%; margin-top:6px;">' + esc(texteInitial) + '</textarea></label>' +
+      '<p class="empty" id="texte-erreur" hidden></p>' +
+      '<div class="doc-actions" style="margin-top:16px;"><button class="btn btn-primary" id="texte-confirmer-btn">' + esc(libelleBouton) + '</button></div>');
+    var erreurEl = document.getElementById('texte-erreur');
+    var input = document.getElementById('texte-saisie');
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+    document.getElementById('texte-confirmer-btn').addEventListener('click', function (e) {
+      var btn = e.currentTarget;
+      var texte = input.value.trim();
+      erreurEl.hidden = true;
+      if (!texte) return;
+      btn.disabled = true;
+      enregistrer(texte).then(function () {
+        closeModal();
+        refreshRencontresListe(rencontreId);
+      }).catch(function (err) {
+        erreurEl.textContent = err.message;
+        erreurEl.hidden = false;
+      }).finally(function () { btn.disabled = false; });
+    });
+  }
+
   async function refreshRencontresListe(idAOuvrir) {
     var liste = document.getElementById('rencontres-liste');
     var archives = document.getElementById('rencontres-archives');
@@ -3871,6 +3928,18 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
         openAjouterSectionModal(btn.dataset.id);
       } else if (btn.classList.contains('ajouter-point-btn')) {
         openAjouterPointModal(btn.dataset.groupeId, btn.dataset.groupeTitre, btn.closest('.rencontre-card').dataset.id);
+      } else if (btn.classList.contains('modifier-point-btn') || btn.classList.contains('modifier-action-btn')) {
+        var estPoint = btn.classList.contains('modifier-point-btn');
+        var itemId = btn.dataset.id;
+        var ridModif = btn.closest('.rencontre-card').dataset.id;
+        var texteActuel = btn.closest('.rencontre-item').querySelector('.rencontre-item-texte').textContent;
+        openTexteModal(estPoint ? 'Modifier le point' : "Modifier l'action",
+          estPoint ? 'Texte du point' : "Texte de l'action", texteActuel, 'Enregistrer', ridModif,
+          function (texte) { return appeler(estPoint ? 'modifierPoint' : 'modifierAction', itemId, texte); });
+      } else if (btn.classList.contains('ajouter-action-btn')) {
+        var ridAction = btn.dataset.id;
+        openTexteModal('Ajouter une action', "Texte de l'action", '', 'Ajouter', ridAction,
+          function (texte) { return appeler('ajouterAction', ridAction, texte); });
       } else if (btn.classList.contains('supprimer-point-btn')) {
         var rencontreId = btn.closest('.rencontre-card').dataset.id;
         confirmer('Retirer ce point ?', 'Le point sera retiré de l\'ordre du jour de la rencontre.', 'Retirer', function () {
@@ -5014,6 +5083,35 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       fa.selection = null;
       renderTab('documents');
     } catch (e) { faMajRembourser(); alert(e.message); }
+  }
+
+  /* ===================== Services (boutons de l'ancien entête) ===================== */
+  var SERVICES_ADM = [
+    ['btn-commentaires', 'Commentaires', 'Lire les commentaires des auteurs et y répondre.'],
+    ['btn-approbations', 'Approbations', 'Demandes des auteurs qui attendent une action de l’équipe TBL.'],
+    ['btn-logs', 'Fichiers log', 'Consulter les fichiers log du site (MEDIA, System/Log).'],
+    ['btn-bd', 'Base de données', 'Volume des collections Wix et des tables Supabase, sauvegarde vers Supabase.'],
+    ['btn-liseuse-test', 'Test de la liseuse', 'Essayer les appels de la liseuse en DEV ou en PROD, avec un livre et un partnerId.']
+  ];
+  // Remet les boutons dans la réserve (hors de la page, qui est vidée à chaque changement d'onglet).
+  function rangerBoutonsServices() {
+    var reserve = document.getElementById('reserve-boutons');
+    SERVICES_ADM.forEach(function (sv) {
+      var b = document.getElementById(sv[0]);
+      if (b && b.parentNode !== reserve) reserve.appendChild(b);
+    });
+  }
+  function initServices() {
+    var content = document.getElementById('content');
+    content.innerHTML = '<h1>Services</h1><p class="lede">Les outils d’administration du site.</p><div class="services-adm" id="liste-services-adm"></div>';
+    var liste = document.getElementById('liste-services-adm');
+    SERVICES_ADM.forEach(function (sv) {
+      var carte = document.createElement('article');
+      carte.className = 'service-adm';
+      carte.innerHTML = '<h3>' + esc(sv[1]) + '</h3><p class="desc">' + esc(sv[2]) + '</p>';
+      carte.appendChild(document.getElementById(sv[0]));
+      liste.appendChild(carte);
+    });
   }
 
   async function initDocuments() {
