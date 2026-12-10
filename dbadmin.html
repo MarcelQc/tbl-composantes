@@ -1816,8 +1816,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=d96c123 · 2026-12-10 06:56"></script>
-<script src="liseuse-adresse.js?v=d96c123 · 2026-12-10 06:56"></script>
+<script src="paiement-stripe.js?v=15c44c5 · 2026-12-10 07:00"></script>
+<script src="liseuse-adresse.js?v=15c44c5 · 2026-12-10 07:00"></script>
 <script>
 (function () {
   'use strict';
@@ -1825,9 +1825,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     d96c123 · 2026-12-10 06:56 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     15c44c5 · 2026-12-10 07:00 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = 'd96c123 · 2026-12-10 06:56';
+  var VERSION_TBL = '15c44c5 · 2026-12-10 07:00';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -1857,6 +1857,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   var DELAI_REPONSE_MS = 30000;
   function appeler(action) {
     var args = Array.prototype.slice.call(arguments, 1);
+    if (etat.demo) return Promise.resolve(reponseDemo(action));
     return new Promise(function (resoudre, rejeter) {
       var reqId = ++compteur;
       var minuterie = setTimeout(function () {
@@ -1873,6 +1874,56 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       envoyerAuParent({ action: action, reqId: reqId, args: args });
     });
   }
+
+  /* ---------- Démonstration dans l'éditeur Wix (mode design) ----------
+     Ouverte dans l'éditeur Wix en mode design, la composante s'affiche sans que le code de la page tourne :
+     aucune donnée n'arrive. Après DELAI_EDITEUR_MS sans message « init », on montre des données fictives
+     pour juger de la mise en page et de la hauteur de la composante (même principe que l'EDA). */
+  function originesParent() {
+    try { return Array.prototype.slice.call(location.ancestorOrigins || []).join(' ') + ' ' + document.referrer; }
+    catch (e) { return document.referrer || ''; }
+  }
+  var DANS_EDITEUR = window.parent !== window && /editor.wix.com|wixstudio.com|editorx.com/i.test(originesParent());
+  var DELAI_EDITEUR_MS = 3000;
+  function jourDemo(n) { var d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); }
+  function reponseDemo(action) {
+    var maintenant = new Date().toISOString();
+    var demo = {
+      getVentesDuJour: { configuree: true, count: 3, total: 74.97, visiteurs: 128, meta: { configuree: true, montant: 12.5, devise: 'CAD' } },
+      getAccueil: { nbMessages: 2, derniersMessages: [
+        { auteur: 'Marcel', texte: 'Exemple de message du forum (données fictives).', created_at: maintenant },
+        { auteur: 'Martin', texte: 'Un deuxième message pour juger de la mise en page.', created_at: maintenant }] },
+      getNombreAuteurs: 12,
+      getResumeRencontres: { nombre: 3, prochaine: jourDemo(-7) },
+      getRencontres: [
+        { id: 'demo-r1', titre: 'Rencontre (démonstration)', date_rencontre: jourDemo(-7), terminee: false, archivee: false,
+          commentaire_general: '', notes: '', decisions: '',
+          rencontre_groupes: [{ id: 'demo-g1', titre: 'Suivi des livres', rencontre_points: [
+            { id: 'demo-p1', texte: 'Premier point de l’ordre du jour', coche: true },
+            { id: 'demo-p2', texte: 'Deuxième point à discuter', coche: false }] }],
+          rencontre_actions: [{ id: 'demo-a1', texte: 'Une action à suivre', coche: false }] },
+        { id: 'demo-r2', titre: 'Rencontre précédente (démonstration)', date_rencontre: jourDemo(14), terminee: true, archivee: false,
+          commentaire_general: '', notes: '', decisions: '', rencontre_groupes: [], rencontre_actions: [] }],
+      getForum: [{ id: 'demo-f1', auteur: 'Marcel', texte: 'Message fictif du forum.', created_at: maintenant, archivee: false, forum_reponses: [] }],
+      getTaches: { pbis: [], taches: [] }
+    };
+    if (Object.prototype.hasOwnProperty.call(demo, action)) return demo[action];
+    return /^get(Manuscrits|SuiviVentes|PartnerIds|ResumePublicite)$/.test(action) ? [] : {};
+  }
+  function demonstration() {
+    if (etat.pret) return;
+    etat.demo = true;
+    etat.admin = true;
+    etat.pret = true;
+    var pv = document.getElementById('version-tbl');
+    pv.textContent = 'Démonstration (mode design de l’éditeur Wix) : données fictives';
+    pv.hidden = false;
+    ['btn-commentaires', 'btn-approbations', 'btn-logs', 'btn-bd', 'btn-liseuse-test'].forEach(function (id) {
+      document.getElementById(id).hidden = false;
+    });
+    renderTab(currentTab());
+  }
+  if (DANS_EDITEUR) setTimeout(demonstration, DELAI_EDITEUR_MS);
 
   window.addEventListener('message', function (event) {
     if (event.source !== window.parent || !origineAutorisee(event.origin)) return; // seuls les messages de la page parente sont acceptés
