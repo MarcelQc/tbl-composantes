@@ -22,7 +22,7 @@
     fin: '2027-01-04',
     texte: 'Un livre gratuit pour Noël',
     titre: 'La chambre numéro 5',
-    auteur: 'Martin Couture',
+    auteur: 'Mathieu Corbin',
     couverture: 'promo-noel-couverture.jpg',
     son: 'promo-noel-clochette.mp3',
     bouton: 'Ouvrir la liseuse',
