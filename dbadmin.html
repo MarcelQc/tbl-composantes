@@ -1761,6 +1761,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
 /* Onglets : la liste passe d'elle-même sur 2 lignes (ou plus) quand elle ne tient pas dans la largeur (demande de Marcel du 28 novembre 2026) */
 .tabs { flex-wrap: wrap; overflow-x: visible; row-gap: 4px; }
 .tab-btn { padding-left: 14px; padding-right: 14px; }
+/* Même hauteur d'onglet que dans l'EDA (police de .98rem sur une base de 16 px, interligne 1,55, marges de 10 px). L'ADM a une base de 15 px : les tailles sont donc données en px. */
+.tab-btn { font-size: 15.68px; line-height: 1.55; padding-top: 10px; padding-bottom: 10px; }
+@media (max-width: 520px) { .tab-btn { font-size: 14.4px; padding: 10px 11px; } }
 </style>
 </head>
 <body>
@@ -1806,8 +1809,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=57387f6 · 2026-12-14 09:59"></script>
-<script src="liseuse-adresse.js?v=57387f6 · 2026-12-14 09:59"></script>
+<script src="paiement-stripe.js?v=ba53cf5 · 2026-12-14 10:20"></script>
+<script src="liseuse-adresse.js?v=ba53cf5 · 2026-12-14 10:20"></script>
 <script>
 (function () {
   'use strict';
@@ -1815,9 +1818,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     57387f6 · 2026-12-14 09:59 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     ba53cf5 · 2026-12-14 10:20 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = '57387f6 · 2026-12-14 09:59';
+  var VERSION_TBL = 'ba53cf5 · 2026-12-14 10:20';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
