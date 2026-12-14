@@ -1594,6 +1594,19 @@ select:focus { outline: none; border-color: var(--accent); }
 .fa-csv { width: 100%; font-family: Consolas, monospace; font-size: 0.78rem; white-space: pre; }
 .fa-actions-modale { margin-top: 12px; display: flex; gap: 8px; align-items: center; }
 
+/* Saisie d'une facture en fenêtre popup, à la hauteur du bouton cliqué (règle du 8 novembre 2026) ; au-dessous de la
+   fenêtre de paiement et des messages (#tbl-paiement, z-index 300). */
+#fa-popup { position: absolute; left: 0; top: 0; width: 100%; height: 0; z-index: 200; }
+#fa-popup .fa-voile { position: fixed; inset: 0; background: rgba(0,0,0,.72); }
+#fa-popup .fa-boite { position: absolute; left: 50%; transform: translateX(-50%); width: min(1000px, calc(100% - 24px)); box-shadow: 0 20px 50px rgba(0,0,0,.6); border-radius: var(--tbl-radius); }
+#fa-popup .fa-facture { margin-top: 0; }
+#fa-popup .fa-x { position: absolute; top: 8px; right: 10px; z-index: 2; background: none; border: 0; color: var(--tbl-muted); font-size: 1.6rem; line-height: 1; cursor: pointer; }
+#fa-popup .fa-x:hover { color: #fff; }
+/* Message d'erreur : icône X rouge, message, bouton OK */
+.fa-err { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }
+.fa-err p { margin: 0; }
+.fa-err-x { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--tbl-accent); color: #fff; font-size: 24px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+
 /* Saisie d'une facture */
 .fa-facture { background: var(--tbl-paper); border: 1px solid var(--tbl-line); border-top: 4px solid var(--tbl-accent); border-radius: var(--tbl-radius); overflow: hidden; margin-top: 18px; }
 .fa-bandeau { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-start; padding: 22px 24px; border-bottom: 1px solid var(--tbl-line); background: linear-gradient(135deg, var(--tbl-accent-soft) 0%, var(--tbl-paper) 65%); }
@@ -1785,8 +1798,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=ad42123 · 2026-12-13 20:16"></script>
-<script src="liseuse-adresse.js?v=ad42123 · 2026-12-13 20:16"></script>
+<script src="paiement-stripe.js?v=41fea02 · 2026-12-14 09:33"></script>
+<script src="liseuse-adresse.js?v=41fea02 · 2026-12-14 09:33"></script>
 <script>
 (function () {
   'use strict';
@@ -1794,9 +1807,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     ad42123 · 2026-12-13 20:16 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     41fea02 · 2026-12-14 09:33 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = 'ad42123 · 2026-12-13 20:16';
+  var VERSION_TBL = '41fea02 · 2026-12-14 09:33';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -2061,7 +2074,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
 
   /* ===================== Navigation ===================== */
 
-  var ONGLETS = ['accueil', 'forum', 'rencontres', 'taches', 'manuscrits', 'partner-id', 'publicite', 'documents', 'services', 'facturation'];
+  var ONGLETS = ['accueil', 'forum', 'rencontres', 'taches', 'manuscrits', 'partner-id', 'publicite', 'documents', 'services'];
 
   function currentTab() {
     var t = location.hash.slice(1);
@@ -2100,7 +2113,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       else if (tab === 'publicite') await initPublicite();
       else if (tab === 'documents') await initDocuments();
       else if (tab === 'services') initServices();
-      else if (tab === 'facturation') await initFacturation();
       else await initTaches();
     } catch (e) {
       var message = '<p class="empty">Erreur de chargement : ' + esc(e.message) + '</p>';
@@ -4582,7 +4594,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Facturation de l'administrateur ===================== */
   // Plan « Facturation admin » (28 novembre 2026), prototype : Prototype\Facturation\facturation-admin.html.
   // Deux vues : l'onglet « Documents » (toutes les factures, filtres, Encaisser, Annuler, rapport à recevoir pour le
-  // comptable) et la saisie d'une facture (bouton « Facturation » de l'en-tête, vue #facturation).
+  // comptable) et la saisie d'une facture en fenêtre popup (bouton Nouvelle facture ou Modifier de l'onglet Documents).
   // Serveur : backend/facturation-admin.web.js (Auteurs.admin relu à chaque appel). Paiement : paiement-stripe.js.
 
   var fa = { donnees: null, liste: null, filtres: { auteur: '', statut: '', provenance: '', essai: '' }, modifier: null, selection: null };
@@ -4918,7 +4930,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     }
     lier('fa-f-auteur', 'auteur'); lier('fa-f-statut', 'statut'); lier('fa-f-prov', 'provenance'); lier('fa-f-essai', 'essai');
     document.getElementById('fa-rembourser').addEventListener('click', function () { faOuvrirRemboursement(this); });
-    document.getElementById('fa-nouvelle').addEventListener('click', function () { fa.modifier = null; location.hash = '#facturation'; });
+    document.getElementById('fa-nouvelle').addEventListener('click', function () { fa.modifier = null; faOuvrirSaisie(this); });
     document.getElementById('fa-corps').addEventListener('click', function (e) {
       var b = e.target.closest('button[data-act]');
       if (!b) {
@@ -4933,7 +4945,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       if (!ligne) return;
       var act = b.dataset.act;
       if (act === 'voir' || act === 'telecharger') { faOuvrirPdf(ligne.id, act === 'voir' ? 'voir' : 'telecharger'); return; }
-      if (act === 'modifier') { fa.modifier = ligne.id; location.hash = '#facturation'; return; }
+      if (act === 'modifier') { fa.modifier = ligne.id; faOuvrirSaisie(b); return; }
       if (act === 'encaisser') { faEncaisser(ligne.id, faArgent(ligne.total), b, function () { renderTab('documents'); }, null); return; }
       if (act === 'annuler') {
         window.TblPaiement.choisir({
@@ -4959,16 +4971,55 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
 
   /* ----- Vue « Facturation » : saisie d'une facture ----- */
 
-  async function initFacturation() {
-    var content = document.getElementById('content');
-    var donnees = await appeler('obtenirFacturationAdmin');
-    if (!donnees || donnees.ok === false) throw new Error((donnees && donnees.message) || 'Le formulaire de facturation est indisponible.');
-    fa.donnees = donnees;
-    var ouverte = null;
-    if (fa.modifier) {
-      ouverte = await appeler('obtenirFacture', { transactionId: fa.modifier });
-      if (!ouverte || ouverte.ok === false) { fa.modifier = null; throw new Error((ouverte && ouverte.message) || 'Facture introuvable.'); }
+  // Message d'erreur : fenêtre popup avec icône X rouge, message et bouton OK, à la hauteur du bouton cliqué.
+  function faErreur(message, ancre) {
+    if (!window.TblPaiement) { alert(message); return Promise.resolve('ok'); }
+    var corps = document.createElement('div');
+    corps.className = 'fa-err';
+    corps.innerHTML = '<div class="fa-err-x" aria-hidden="true">✕</div><p></p>';
+    corps.querySelector('p').textContent = message;
+    return window.TblPaiement.choisir({ titre: 'Erreur', corps: corps, boutons: [{ id: 'ok', libelle: 'OK', principal: true }], ancre: ancre || document.activeElement });
+  }
+
+  // Fenêtre popup de la saisie, dont le haut est à la hauteur du bouton cliqué (sans dépasser le bas de la page).
+  function faCreerPopup(ancre) {
+    var ancien = document.getElementById('fa-popup');
+    if (ancien) ancien.remove();
+    var racine = document.createElement('div');
+    racine.id = 'fa-popup';
+    racine.innerHTML = '<div class="fa-voile"></div><div class="fa-boite" role="dialog" aria-modal="true" aria-label="Facture"><button type="button" class="fa-x" id="fa-x" aria-label="Fermer">&times;</button><div class="fa-contenu"></div></div>';
+    document.body.appendChild(racine);
+    var boite = racine.querySelector('.fa-boite');
+    var re = ancre && ancre.getBoundingClientRect ? ancre.getBoundingClientRect() : null;
+    var hauteurAncre = re ? re.top + window.scrollY : window.scrollY + 20;
+    function placer() {
+      var hautPage = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+      var y = Math.min(hauteurAncre - 20, hautPage - boite.offsetHeight - 12);
+      boite.style.top = Math.max(12, y) + 'px';
     }
+    placer();
+    var obs = window.ResizeObserver ? new ResizeObserver(placer) : null;
+    if (obs) obs.observe(boite);
+    return {
+      contenu: racine.querySelector('.fa-contenu'),
+      fermer: function () { if (obs) obs.disconnect(); racine.remove(); }
+    };
+  }
+
+  // Saisie d'une facture (nouvelle, ou modification d'une facture « À payer ») dans une fenêtre popup.
+  async function faOuvrirSaisie(declencheur) {
+    var donnees, ouverte = null;
+    try {
+      donnees = await appeler('obtenirFacturationAdmin');
+      if (!donnees || donnees.ok === false) throw new Error((donnees && donnees.message) || 'Le formulaire de facturation est indisponible.');
+      if (fa.modifier) {
+        ouverte = await appeler('obtenirFacture', { transactionId: fa.modifier });
+        if (!ouverte || ouverte.ok === false) { fa.modifier = null; throw new Error((ouverte && ouverte.message) || 'Facture introuvable.'); }
+      }
+    } catch (e) { faErreur(e.message, declencheur); return; }
+    fa.donnees = donnees;
+    var popup = faCreerPopup(declencheur);
+    var content = popup.contenu;
     // État de la saisie
     var detail = [];       // [{ cle, description, quantite, cents }]
     var edition = null;    // null ou { index } (-1 : nouvelle ligne)
@@ -4988,8 +5039,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     function prixTexte(c) { return c ? (c / 100).toFixed(2).replace('.', ',') : ''; }
 
     content.innerHTML =
-      '<div class="fa-haut fa-haut-compact"><h1>' + (ouverte ? 'Modifier la facture' : 'Nouvelle facture') + '</h1><a href="#documents" class="fa-retour">Retour à la liste des factures</a></div>' +
-      '<section class="fa-facture" aria-label="Facture">' +
+      '<section class="fa-facture" aria-label="' + (ouverte ? 'Modifier la facture' : 'Nouvelle facture') + '">' +
         '<div class="fa-bandeau"><div><div class="fa-titre-ed">Les Éditions TBL</div><div class="fa-aide">Facture de services</div></div>' +
           '<div class="fa-meta"><div class="fa-aide" id="fa-numero-lib">Prochaine facture</div><div class="fa-numero" id="fa-numero"></div>' +
             '<label class="fa-aide" for="fa-date">Date de la facture</label><input type="date" id="fa-date">' +
@@ -4999,7 +5049,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
           '<div><label for="fa-description">Description de la facture</label><input type="text" id="fa-description" maxlength="140" placeholder="Ex. Services de mise en ligne du livre"></div></div></div>' +
         '<div class="fa-section fa-s-detail"><h2 class="fa-h2 fa-rouge">Détail</h2>' +
           '<table class="fa-lignes"><thead><tr><th>Service</th><th>Description</th><th class="fa-num">Qté</th><th class="fa-num">Prix</th><th class="fa-num">Montant</th><th>Actions</th></tr></thead><tbody id="fa-lignes"></tbody></table>' +
-          '<p class="fa-erreur" id="fa-erreur-ligne" role="alert" hidden></p>' +
           '<button type="button" class="btn fa-ajout" id="fa-ajout">+ Ajouter une ligne</button></div>' +
         '<div class="fa-section fa-s-bas"><div class="fa-bas">' +
           '<div><h2 class="fa-h2 fa-orange">Commentaires</h2><div class="fa-aide">Ils figurent sur la facture (PDF) payée.</div><textarea id="fa-commentaires" rows="5" maxlength="2000" placeholder="Ex. Merci pour votre confiance."></textarea></div>' +
@@ -5010,8 +5059,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
             '<div class="fa-rang"><span>TVQ (9,975 %)</span><span id="fa-t-tvq"></span></div>' +
             '<div class="fa-rang fa-fin"><span>Total</span><span id="fa-t-total"></span></div></div>' +
             '<div class="fa-aide">Les taxes sont calculées sur le sous-total plus les frais de service.</div></div></div></div>' +
-        '<div class="fa-barre"><p class="fa-erreur" id="fa-erreur" role="alert" hidden></p><p class="fa-ok" id="fa-ok" role="status" hidden></p>' +
-          '<button type="button" class="btn" id="fa-nouvelle-f" hidden>Nouvelle facture</button>' +
+        '<div class="fa-barre"><p class="fa-ok" id="fa-ok" role="status" hidden></p>' +
           '<button type="button" class="btn" id="fa-annuler-f">Annuler</button>' +
           '<button type="button" class="btn" id="fa-enregistrer">Enregistrer</button>' +
           '<button type="button" class="btn btn-primary" id="fa-encaisser">Enregistrer / Encaisser</button></div>' +
@@ -5027,9 +5075,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       $('fa-description').value = ouverte.description; $('fa-commentaires').value = ouverte.commentaires; $('fa-frais').checked = ouverte.frais;
     }
 
-    function erreurForm(t) { var e = $('fa-erreur'); e.textContent = t || ''; e.hidden = !t; if (t) $('fa-ok').hidden = true; }
-    function okForm(t) { var e = $('fa-ok'); e.textContent = t || ''; e.hidden = !t; if (t) $('fa-erreur').hidden = true; }
-    function erreurLigne(t) { var e = $('fa-erreur-ligne'); e.textContent = t || ''; e.hidden = !t; }
+    // Toute erreur s'affiche dans une fenêtre popup (X rouge, message, OK) à la hauteur du bouton cliqué.
+    function erreurForm(t, ancre) { if (t) { $('fa-ok').hidden = true; faErreur(t, ancre); } }
+    function okForm(t) { var e = $('fa-ok'); e.textContent = t || ''; e.hidden = !t; }
+    function erreurLigne(t, ancre) { if (t) faErreur(t, ancre); }
 
     function calculer() {
       var sous = 0;
@@ -5058,7 +5107,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       b.className = 'fa-badge ' + cls;
       b.textContent = { nouvelle: 'Nouvelle', apayer: 'À payer', paye: 'Payée' }[etatF.statut];
       var payee = etatF.statut === 'paye';
-      $('fa-enregistrer').hidden = payee; $('fa-encaisser').hidden = payee; $('fa-annuler-f').hidden = payee; $('fa-nouvelle-f').hidden = !payee;
+      $('fa-enregistrer').hidden = payee; $('fa-encaisser').hidden = payee; $('fa-annuler-f').hidden = payee;
       $('fa-numero').textContent = etatF.numero || $('fa-numero').textContent;
       $('fa-numero-lib').textContent = etatF.numero ? 'Facture' : 'Prochaine facture';
     }
@@ -5075,7 +5124,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       if (!etatF.verrou) {
         var mod = document.createElement('button'); mod.type = 'button'; mod.className = 'btn btn-sm'; mod.textContent = 'Modifier';
         var sup = document.createElement('button'); sup.type = 'button'; sup.className = 'btn btn-sm fa-danger'; sup.textContent = 'Supprimer';
-        mod.addEventListener('click', function () { edition = { index: i }; erreurLigne(''); erreurForm(''); rendreGrille(); });
+        mod.addEventListener('click', function () { edition = { index: i }; rendreGrille(); });
         sup.addEventListener('click', function () {
           window.TblPaiement.choisir({ titre: 'Supprimer cette ligne ?', corps: (s ? s.nom : l.cle) + ' : ' + l.description + ' (' + faArgent(l.quantite * l.cents) + ')', boutons: [{ id: 'non', libelle: 'Annuler' }, { id: 'oui', libelle: 'Supprimer', principal: true }], ancre: sup }).then(function (c) {
             if (c !== 'oui') return;
@@ -5147,13 +5196,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       if (saisie) saisie._focus();
     }
 
-    function verrouiller(oui) {
-      etatF.verrou = oui;
-      ['fa-description', 'fa-commentaires', 'fa-frais', 'fa-date'].forEach(function (id) { $(id).disabled = oui; });
-      if (oui) sel.disabled = true;
-      edition = null; rendreGrille();
-    }
-
     /* Validation locale puis envoi au serveur (qui revalide tout) */
     function verifier() {
       if (!auteurChoisi()) return 'Choisissez l’auteur à facturer.';
@@ -5172,33 +5214,54 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
         frais: $('fa-frais').checked, commentaires: $('fa-commentaires').value, transactionId: etatF.transactionId || undefined, encaisser: !!encaisser
       };
     }
+    // Ferme le popup et remet la liste des factures à jour (la facture enregistrée s'y ajoute).
+    function terminer() { fa.modifier = null; popup.fermer(); renderTab('documents'); }
+
     function envoi(encaisser, bouton) {
       var m = verifier();
-      if (m) { erreurForm(m); return; }
-      erreurForm(''); okForm('');
+      if (m) { erreurForm(m, bouton); return; }
+      okForm('');
       $('fa-enregistrer').disabled = true; $('fa-encaisser').disabled = true;
-      var ancienNumero = etatF.numero;
       appeler('enregistrerFacture', charge(encaisser)).then(function (r) {
         $('fa-enregistrer').disabled = false; $('fa-encaisser').disabled = false;
-        if (!r || r.ok === false) { erreurForm((r && r.message) || 'La facture n’a pas pu être enregistrée.'); return; }
+        if (!r || r.ok === false) { erreurForm((r && r.message) || 'La facture n’a pas pu être enregistrée.', bouton); return; }
         etatF.transactionId = r.transactionId; etatF.numero = r.numero; etatF.statut = 'apayer';
         sel.disabled = true; fa.modifier = r.transactionId;
         majStatut(); majEntete();
-        if (!encaisser) {
-          okForm('Facture ' + r.numero + (r.remplacee ? ' enregistrée (elle remplace ' + r.remplacee + ', annulée)' : ' enregistrée') + '. Elle est « À payer »' + (r.courrielEnvoye ? ' et un courriel est envoyé à l’auteur.' : '.'));
-          return;
-        }
+        // Enregistrer : la facture reste « À payer », l'auteur est avisé, la fenêtre se ferme et la facture s'ajoute à la grille.
+        if (!encaisser) { terminer(); return; }
         // Enregistrer / Encaisser : la fenêtre de paiement s'ouvre avec la facture prête.
-        if (r.remplacee) okForm('Facture ' + r.numero + ' (elle remplace ' + r.remplacee + ', annulée).');
         faEncaisserAvec(r, bouton);
       }).catch(function (e) {
         $('fa-enregistrer').disabled = false; $('fa-encaisser').disabled = false;
-        erreurForm(e.message);
+        erreurForm(e.message, bouton);
+      });
+    }
+    // Fenêtre d'encaissement fermée sans payer : on propose d'annuler la facture.
+    //   Non : même traitement que Enregistrer (facture « À payer », auteur avisé par courriel, fenêtre fermée, facture dans la grille).
+    //   Oui : la facture est annulée chez Stripe et rien ne s'ajoute à la grille.
+    function proposerAnnulation(r, bouton) {
+      window.TblPaiement.choisir({
+        titre: 'Annuler la facture ' + etatF.numero + ' ?',
+        corps: 'Le paiement n’a pas été fait. Si vous répondez Non, la facture est enregistrée « À payer » et l’auteur en est avisé par courriel. Si vous répondez Oui, elle est annulée chez Stripe et n’est pas ajoutée à la liste.',
+        boutons: [{ id: 'non', libelle: 'Non, garder la facture' }, { id: 'oui', libelle: 'Oui, annuler la facture', principal: true }],
+        ancre: bouton
+      }).then(function (choix) {
+        if (choix === null) { proposerAnnulation(r, bouton); return; }   // Échap ou clic à côté : la question reste posée
+        if (choix === 'non') {
+          appeler('aviserAuteurDeFacture', { transactionId: r.transactionId }).catch(function () {}).then(terminer);
+          return;
+        }
+        appeler('annulerFactureAPayer', { transactionId: r.transactionId, abandon: true }).then(function (a) {
+          if (!a || a.ok === false) { faErreur(((a && a.message) || 'L’annulation n’a pas pu être faite.') + ' La facture reste « À payer » : vous pouvez l’annuler depuis la liste.', bouton); return; }
+          if (!a.paye && !a.annulee) { faErreur('Stripe a refusé l’annulation. La facture reste « À payer » : vous pouvez l’annuler depuis la liste.', bouton); return; }
+          terminer();   // annulée (ou payée entre-temps : elle apparaît alors dans la liste)
+        }).catch(function (e) { faErreur(e.message, bouton); });
       });
     }
     // Fenêtre de paiement avec la réponse déjà reçue de l'enregistrement (secret de paiement compris).
     function faEncaisserAvec(r, bouton) {
-      if (!window.TblPaiement) { erreurForm('Le module de paiement n’a pas pu se charger. Actualisez le tableau de bord.'); return; }
+      if (!window.TblPaiement) { erreurForm('Le module de paiement n’a pas pu se charger. Actualisez le tableau de bord.', bouton); return; }
       var fenetre = window.TblPaiement.ouvrir({
         appeler: function (action) {
           if (action === 'statut') return appeler('statutFactureAPayer', { transactionId: r.transactionId }).catch(function () { return null; });
@@ -5206,43 +5269,37 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
         },
         totalAffiche: faArgent(r.total), ancre: bouton, sansAnnulation: true, retour: 'https://www.editionstbl.ca/dbadmin',
         textes: {
-          intro: function (rep) { return 'Facture ' + (rep.facture || '') + ' : ' + faArgent(rep.total || 0) + '. Saisissez la carte de l’auteur : le paiement est traité de façon sécurisée par Stripe. Le bouton Fermer laisse la facture à payer et avise l’auteur par courriel.'; },
+          intro: function (rep) { return 'Facture ' + (rep.facture || '') + ' : ' + faArgent(rep.total || 0) + '. Saisissez la carte de l’auteur : le paiement est traité de façon sécurisée par Stripe. Le bouton Fermer vous demande si la facture doit être annulée.'; },
           reussi: 'Paiement réussi. La facture est payée.',
           reussiSub: 'Le PDF de la facture est ajouté aux documents de l’auteur, qui reçoit aussi un courriel.',
           delai: 'La confirmation du paiement n’est pas encore arrivée. Consultez la liste des factures dans un moment.'
         },
         estAnnule: function (x) { return x.statut === 'Annulée'; },
-        surReussi: function () { etatF.statut = 'paye'; majStatut(); verrouiller(true); okForm('Facture ' + etatF.numero + ' payée.'); },
-        surFermeture: function () {
-          // Fermée sans payer : la facture reste à payer et l'auteur en est avisé par courriel.
-          appeler('aviserAuteurDeFacture', { transactionId: r.transactionId }).then(function (a) {
-            okForm('Facture ' + etatF.numero + ' enregistrée, « À payer »' + (a && a.avise ? ' : l’auteur en est avisé par courriel.' : '.'));
-          }).catch(function () {});
-        }
+        surReussi: function () { terminer(); },
+        surFermeture: function () { proposerAnnulation(r, bouton); }
       });
       fenetre.demarrer(r);
     }
 
-    sel.addEventListener('change', function () { majEntete(); erreurForm(''); });
+    sel.addEventListener('change', majEntete);
     $('fa-frais').addEventListener('change', recalculer);
-    $('fa-ajout').addEventListener('click', function () { edition = { index: -1 }; erreurLigne(''); erreurForm(''); rendreGrille(); });
+    $('fa-ajout').addEventListener('click', function () { edition = { index: -1 }; rendreGrille(); });
     $('fa-enregistrer').addEventListener('click', function () { envoi(false, this); });
     $('fa-encaisser').addEventListener('click', function () { envoi(true, this); });
-    $('fa-nouvelle-f').addEventListener('click', function () { fa.modifier = null; renderTab('facturation'); });
-    // Annuler : retour à la liste. Une saisie jamais enregistrée demande une confirmation ; une facture déjà enregistrée
-    // (« À payer ») n'est pas annulée pour autant, elle reste dans la liste.
-    $('fa-annuler-f').addEventListener('click', function () {
-      var bouton = this;
+    // Annuler (ou la croix) : ferme la fenêtre. Une saisie jamais enregistrée demande une confirmation ; une facture déjà
+    // enregistrée (« À payer ») n'est pas annulée pour autant, elle reste dans la liste.
+    function quitter(bouton) {
       var saisie = etatF.statut === 'nouvelle' && (detail.length || edition || sel.value || $('fa-description').value.trim() || $('fa-commentaires').value.trim());
-      if (!saisie) { fa.modifier = null; location.hash = '#documents'; return; }
+      if (!saisie) { terminer(); return; }
       window.TblPaiement.choisir({
         titre: 'Abandonner cette facture ?',
         corps: 'Rien n’a été enregistré : ce que vous avez saisi sera perdu.',
         boutons: [{ id: 'non', libelle: 'Continuer la saisie' }, { id: 'oui', libelle: 'Abandonner', principal: true }],
         ancre: bouton
-      }).then(function (choix) { if (choix === 'oui') { fa.modifier = null; location.hash = '#documents'; } });
-    });
-    ['fa-description', 'fa-commentaires', 'fa-date'].forEach(function (id) { $(id).addEventListener('input', function () { erreurForm(''); }); });
+      }).then(function (choix) { if (choix === 'oui') { terminer(); } });
+    }
+    $('fa-annuler-f').addEventListener('click', function () { quitter(this); });
+    $('fa-x').addEventListener('click', function () { quitter(this); });
     rendreGrille(); majEntete(); majStatut(); recalculer();
     if (etatF.statut === 'apayer') { okForm('Facture ' + etatF.numero + ' « À payer » : si vous l’enregistrez de nouveau, elle est remplacée par une nouvelle facture (l’ancienne est annulée).'); }
   }
