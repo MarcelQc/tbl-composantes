@@ -1598,7 +1598,15 @@ select:focus { outline: none; border-color: var(--accent); }
    fenêtre de paiement et des messages (#tbl-paiement, z-index 300). */
 #fa-popup { position: absolute; left: 0; top: 0; width: 100%; height: 0; z-index: 200; }
 #fa-popup .fa-voile { position: fixed; inset: 0; background: rgba(0,0,0,.72); }
-#fa-popup .fa-boite { position: absolute; left: 50%; transform: translateX(-50%); width: min(1000px, calc(100% - 24px)); box-shadow: 0 20px 50px rgba(0,0,0,.6); border-radius: var(--tbl-radius); }
+#fa-popup .fa-boite { position: absolute; left: 50%; transform: translateX(-50%); width: min(760px, calc(100% - 48px)); box-shadow: 0 20px 50px rgba(0,0,0,.6); border-radius: var(--tbl-radius); }
+#fa-popup .fa-attente { background: var(--tbl-paper); border: 1px solid var(--tbl-line); border-top: 4px solid var(--tbl-accent); border-radius: var(--tbl-radius); padding: 28px 24px; text-align: center; color: var(--tbl-muted); }
+/* Version compacte dans le popup : le cadre de la composante est étroit et de hauteur fixe */
+#fa-popup .fa-bandeau { padding: 14px 18px; }
+#fa-popup .fa-section { padding: 14px 18px; }
+#fa-popup .fa-barre { padding: 12px 18px; }
+#fa-popup .fa-facture textarea { min-height: 64px; }
+#fa-popup .fa-bas { gap: 16px; }
+#fa-popup .fa-entete { grid-template-columns: 1fr 1.6fr; gap: 12px; }
 #fa-popup .fa-facture { margin-top: 0; }
 #fa-popup .fa-x { position: absolute; top: 8px; right: 10px; z-index: 2; background: none; border: 0; color: var(--tbl-muted); font-size: 1.6rem; line-height: 1; cursor: pointer; }
 #fa-popup .fa-x:hover { color: #fff; }
@@ -1798,8 +1806,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=41fea02 · 2026-12-14 09:33"></script>
-<script src="liseuse-adresse.js?v=41fea02 · 2026-12-14 09:33"></script>
+<script src="paiement-stripe.js?v=827c4ba · 2026-12-14 09:53"></script>
+<script src="liseuse-adresse.js?v=827c4ba · 2026-12-14 09:53"></script>
 <script>
 (function () {
   'use strict';
@@ -1807,9 +1815,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     41fea02 · 2026-12-14 09:33 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     827c4ba · 2026-12-14 09:53 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = '41fea02 · 2026-12-14 09:33';
+  var VERSION_TBL = '827c4ba · 2026-12-14 09:53';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -4993,9 +5001,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     var re = ancre && ancre.getBoundingClientRect ? ancre.getBoundingClientRect() : null;
     var hauteurAncre = re ? re.top + window.scrollY : window.scrollY + 20;
     function placer() {
-      var hautPage = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
-      var y = Math.min(hauteurAncre - 20, hautPage - boite.offsetHeight - 12);
-      boite.style.top = Math.max(12, y) + 'px';
+      // À la hauteur du bouton, sans dépasser le bas du cadre visible de la composante (qui est de hauteur fixe).
+      var y = Math.min(hauteurAncre - 20, window.scrollY + window.innerHeight - boite.offsetHeight - 12);
+      boite.style.top = Math.max(window.scrollY + 12, y) + 'px';
     }
     placer();
     var obs = window.ResizeObserver ? new ResizeObserver(placer) : null;
@@ -5008,6 +5016,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
 
   // Saisie d'une facture (nouvelle, ou modification d'une facture « À payer ») dans une fenêtre popup.
   async function faOuvrirSaisie(declencheur) {
+    if (fa.ouverture) return;   // un double clic n'ouvre pas deux fenêtres
+    fa.ouverture = true;
+    var popup = faCreerPopup(declencheur);   // la fenêtre s'ouvre tout de suite, le temps que le serveur réponde
+    popup.contenu.innerHTML = '<div class="fa-attente" role="status">Préparation de la facture…</div>';
     var donnees, ouverte = null;
     try {
       donnees = await appeler('obtenirFacturationAdmin');
@@ -5016,9 +5028,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
         ouverte = await appeler('obtenirFacture', { transactionId: fa.modifier });
         if (!ouverte || ouverte.ok === false) { fa.modifier = null; throw new Error((ouverte && ouverte.message) || 'Facture introuvable.'); }
       }
-    } catch (e) { faErreur(e.message, declencheur); return; }
+    } catch (e) { fa.ouverture = false; popup.fermer(); faErreur(e.message, declencheur); return; }
+    fa.ouverture = false;
     fa.donnees = donnees;
-    var popup = faCreerPopup(declencheur);
     var content = popup.contenu;
     // État de la saisie
     var detail = [];       // [{ cle, description, quantite, cents }]
