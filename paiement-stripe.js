@@ -113,11 +113,13 @@
     var re = element && element.getBoundingClientRect ? element.getBoundingClientRect() : null;
     var ancre = re && (re.width || re.height) ? re.top + window.scrollY : ancreY;
     function calculer() {
-      var hautPage = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+      // Dans la partie visible du cadre de la composante (hauteur fixe, qui défile à l'intérieur) : jamais coupée par le bas.
+      var haut = window.scrollY;
+      var bas = haut + window.innerHeight;
       var h = boite.offsetHeight;
-      var y = ancre !== null ? ancre - 20 : window.scrollY + 20;
-      y = Math.min(y, hautPage - h - 12);
-      boite.style.top = Math.max(12, y) + 'px';
+      var y = ancre !== null ? ancre - 20 : haut + 20;
+      y = Math.min(y, bas - h - 12);
+      boite.style.top = Math.max(haut + 12, y) + 'px';
     }
     calculer();
     if (window.ResizeObserver) { new ResizeObserver(calculer).observe(boite); }
