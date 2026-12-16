@@ -381,6 +381,8 @@ textarea{min-height:96px;resize:vertical}
 .lg-icone svg text{pointer-events:none}
 .lg-icone.encaisser svg,.lg-icone.paye svg{width:22px;height:22px}
 /* Facture supprimée par l'administrateur (statut Détruite) : badge rouge à côté du titre, plus d'icône $. */
+.badge-rembourse{display:inline-block;margin-left:8px;padding:2px 9px;border:1px solid var(--tbl-accent,#c0392b);border-radius:999px;color:var(--tbl-accent,#c0392b);font-size:.72rem;font-weight:700;vertical-align:middle;white-space:nowrap}
+.zone-docs .t-rembourse{margin-top:2px;font-size:.82rem;font-weight:normal;color:var(--tbl-muted,#666)}
 .badge-detruite{display:inline-block;margin-left:8px;padding:2px 9px;border:1px solid var(--tbl-accent,#c0392b);border-radius:999px;color:var(--tbl-accent,#c0392b);font-size:.72rem;font-weight:700;vertical-align:middle;white-space:nowrap}
 /* Trois icônes d'action ($, consulter, télécharger) : la colonne Actions s'élargit (104 px pour deux icônes avant). */
 .zone-docs .c-action{width:152px}
@@ -702,7 +704,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--tbl-blue);outline:non
 
 </main>
 
-<script src="paiement-stripe.js?v=8e651b8 · 2026-12-16 15:46"></script>
+<script src="paiement-stripe.js?v=8a4b152 · 2026-12-16 18:23"></script>
 <script>
 (function () {
 'use strict';
@@ -854,7 +856,8 @@ function demonstration() {
       generaux: [{ titre: 'Guide de l’auteur', type: 'Guide', date: jour(40), url: null, urlVisualisation: null }],
       auteur: [
         { titre: 'Facture FAC-20261125002', type: 'Facture', date: jour(3), url: null, urlVisualisation: null, auteurNom: 'Marcel Turgeon', montant: '247,48 $', paiement: 'apayer' },
-        { titre: 'Facture FAC-20261120001', type: 'Facture', date: jour(8), url: null, urlVisualisation: null, auteurNom: 'Marcel Turgeon', montant: '149,47 $', paiement: 'paye' }
+        { titre: 'Facture FAC-20261120001', type: 'Facture', date: jour(8), url: null, urlVisualisation: null, auteurNom: 'Marcel Turgeon', montant: '149,47 $', paiement: 'paye' },
+        { titre: 'Facture FAC-20261115001', type: 'Facture', date: jour(14), url: null, urlVisualisation: null, auteurNom: 'Marcel Turgeon', montant: '86,23 $', paiement: 'rembourse', remboursement: { montant: '86,23 $', date: '2026-12-16' } }
       ]
     }
   });
@@ -898,10 +901,10 @@ function surEspace(msg) {
 }
 
 // ===== Version publiée =====
-// 8e651b8 · 2026-12-16 15:46 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
+// 8a4b152 · 2026-12-16 18:23 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
 // et date, heure du Québec). Permet de vérifier que la version en ligne est bien la dernière (et non une copie
 // en cache). Ligne visible pour les administrateurs seulement ; numéro dans la console pour tous.
-var VERSION_TBL = '8e651b8 · 2026-12-16 15:46';
+var VERSION_TBL = '8a4b152 · 2026-12-16 18:23';
 // Version publiée : « hash · AAAA-MM-JJ HH:MM ». Administrateur : les deux ; auteur : la date et l'heure seulement
 // (demande de Marcel du 24 octobre 2026).
 function texteVersion(admin) {
@@ -2372,6 +2375,12 @@ function creerLigneDoc(doc, avecMontant) {
   var celTitre = cellule('c-titre');
   var titre = el('div', 't-titre', doc.titre); titre.title = doc.titre; celTitre.appendChild(titre);
   if (doc.paiement === 'detruite') { titre.appendChild(el('span', 'badge-detruite', 'Détruite')); }
+  if (doc.paiement === 'rembourse') {
+    titre.appendChild(el('span', 'badge-rembourse', 'Remboursée'));
+    var rb = doc.remboursement || {};
+    var texteRb = 'Remboursée' + (rb.montant ? ' : ' + rb.montant : '') + (rb.date ? ' le ' + dateLongue(rb.date) : '');
+    celTitre.appendChild(el('div', 't-rembourse', texteRb));
+  }
   if (avecMontant) { cellule('c-auteur', doc.auteurNom); }
   cellule('c-type', doc.type);
   cellule('c-date', doc.date ? dateCourte(doc.date) : '');
@@ -2380,7 +2389,7 @@ function creerLigneDoc(doc, avecMontant) {
   var action = el('div', 'action');
   var url = urlSure(doc.url);
   var urlVue = urlSure(doc.urlVisualisation); // fournie seulement pour les PDF
-  if (doc.paiement && doc.paiement !== 'detruite') { action.appendChild(boutonEncaisser(doc)); } // facture : à payer (blanc) ou payée (noir)
+  if (doc.paiement && doc.paiement !== 'detruite' && doc.paiement !== 'rembourse') { action.appendChild(boutonEncaisser(doc)); } // facture : à payer (blanc) ou payée (noir)
   if (urlVue) { action.appendChild(iconeDoc('visualiser', urlVue, doc.titre, !!url)); }
   action.appendChild(iconeDoc('telecharger', url, doc.titre, false));
   celluleAction.appendChild(action);
