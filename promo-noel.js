@@ -1,6 +1,6 @@
 /*
   Promotion « Livre gratuit de Noël » (décembre 2026) : bannière cliquable sous « Maison d'édition québécoise » des pages d'accueil
-  (visiteur, lecteur, auteur) et fenêtre (couverture, texte, date de fin et bouton « Ouvrir la liseuse ») qui joue une clochette à l'ouverture.
+  (visiteur, lecteur, auteur) et fenêtre (couverture, texte, date de fin et bouton « Ouvrir la liseuse »), sans son à l'ouverture.
   Documentation : Docs\Proposition-promotion-livre-gratuit-liseuse.md.
 
   À adapter à chaque promotion : le bloc PROMO ci-dessous (code, date de fin, texte de la bannière).
@@ -24,7 +24,6 @@
     titre: 'La chambre numéro 5',
     auteur: 'Mathieu Corbin',
     couverture: 'promo-noel-couverture.jpg',
-    son: 'promo-noel-clochette.mp3',
     bouton: 'Ouvrir la liseuse',
     // Images de la bannière (vide = bouton rouge en attendant) : ordinateur par défaut, téléphone sous 600 px de large
     BANNIERE_ORDINATEUR: 'promo-noel-banniere-ordinateur.gif',
@@ -206,19 +205,9 @@
     var max = Math.max(0, h - fen.offsetHeight - 12);
     fen.style.top = Math.min(HAUT, max) + 'px'; // en haut du cadre : la fenêtre se voit sans descendre
   }
-  // Clochette à l'ouverture de la fenêtre (le clic sur la bannière autorise le son) ; elle s'arrête à la fermeture
-  var clochette = null;
-  function sonner() {
-    try {
-      if (!clochette) { clochette = new Audio(PROMO.son); clochette.preload = 'auto'; }
-      clochette.currentTime = 0;
-      var essai = clochette.play();
-      if (essai && essai.catch) { essai.catch(function () { /* son refusé par le navigateur : la fenêtre s'ouvre quand même */ }); }
-    } catch (e) { /* son indisponible */ }
-  }
-  function ouvrir() { voile.classList.add('ouvert'); placer(); sonner(); }
+  // La fenêtre s'ouvre en silence (la clochette a été retirée à la demande de Marcel le 16 décembre 2026).
+  function ouvrir() { voile.classList.add('ouvert'); placer(); }
   // Ouverture demandée par l'adresse de la page (…/?promo=noel) : la page Wix envoie « tbl-promo:ouvrir ». Une seule fois.
-  // Sans clic, le navigateur refuse le son : il est rejoué au premier toucher ou clic dans la fenêtre.
   var ouverteParAdresse = false;
   window.addEventListener('message', function (e) {
     var m = e.data || {};
@@ -227,14 +216,11 @@
     ouverteParAdresse = true;
     montrer();
     ouvrir();
-    var rejouer = function () { document.removeEventListener('pointerdown', rejouer, true); document.removeEventListener('keydown', rejouer, true); if (voile.classList.contains('ouvert') && clochette && clochette.paused && clochette.currentTime === 0) { sonner(); } };
-    document.addEventListener('pointerdown', rejouer, true);
-    document.addEventListener('keydown', rejouer, true);
   });
-  function fermer() { voile.classList.remove('ouvert'); if (clochette) { clochette.pause(); } }
+  function fermer() { voile.classList.remove('ouvert'); }
   b.addEventListener('click', ouvrir);
   x.addEventListener('click', fermer);
-  // « Ouvrir la liseuse » : la liseuse s'ouvre dans un nouvel onglet et la fenêtre se ferme (la clochette s'arrête)
+  // « Ouvrir la liseuse » : la liseuse s'ouvre dans un nouvel onglet et la fenêtre se ferme
   lien.addEventListener('click', function () { setTimeout(fermer, 0); });
   voile.addEventListener('click', function (e) { if (e.target === voile) { fermer(); } });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { fermer(); } });
