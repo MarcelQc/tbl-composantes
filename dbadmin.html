@@ -1678,6 +1678,7 @@ select:focus { outline: none; border-color: var(--accent); }
 .fa-barre .btn:not(.btn-primary) { background: var(--tbl-paper); border-color: var(--tbl-blue); color: var(--tbl-blue); }
 .fa-barre .btn:not(.btn-primary):hover:not(:disabled) { background: var(--tbl-blue-soft); }
 .fa-barre .btn-primary { box-shadow: 0 4px 14px rgba(229,37,48,.45); }
+.fa-barre #fa-annuler-f { margin-right: auto; }   /* Annuler à gauche, les boutons d'enregistrement à droite */
 @media (max-width: 760px) {
   .fa-entete, .fa-bas { grid-template-columns: 1fr; }
   .fa-meta { text-align: left; align-items: flex-start; }
@@ -1826,8 +1827,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=489afeb · 2026-12-17 12:55"></script>
-<script src="liseuse-adresse.js?v=489afeb · 2026-12-17 12:55"></script>
+<script src="paiement-stripe.js?v=24df26e · 2026-12-17 16:41"></script>
+<script src="liseuse-adresse.js?v=24df26e · 2026-12-17 16:41"></script>
 <script>
 (function () {
   'use strict';
@@ -1835,9 +1836,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     489afeb · 2026-12-17 12:55 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     24df26e · 2026-12-17 16:41 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = '489afeb · 2026-12-17 12:55';
+  var VERSION_TBL = '24df26e · 2026-12-17 16:41';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -5130,7 +5131,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
             '<div class="fa-aide">Les taxes sont calculées sur le sous-total plus les frais de service.</div></div></div></div>' +
         '<div class="fa-barre"><p class="fa-ok" id="fa-ok" role="status" hidden></p>' +
           '<button type="button" class="btn" id="fa-annuler-f">Annuler</button>' +
-          '<button type="button" class="btn" id="fa-enregistrer">Enregistrer</button>' +
+          '<button type="button" class="btn btn-primary" id="fa-enregistrer">Enregistrer</button>' +
           '<button type="button" class="btn btn-primary" id="fa-encaisser">Enregistrer / Encaisser</button></div>' +
       '</section>';
 
@@ -5139,6 +5140,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     sel.innerHTML = '<option value="">Choisir un auteur</option>' + donnees.auteurs.map(function (a) { return '<option value="' + esc(a.id) + '">' + esc(a.nom) + (a.essai ? ' (essai)' : '') + '</option>'; }).join('');
     $('fa-date').value = ouverte ? ouverte.date : donnees.aujourdhui;
     $('fa-date').max = donnees.aujourdhui;
+    $('fa-frais').checked = true;   // frais de service de 5 % cochés par défaut pour une nouvelle facture (17 décembre 2026)
     if (ouverte) {
       sel.value = ouverte.auteurId; sel.disabled = true;
       $('fa-description').value = ouverte.description; $('fa-commentaires').value = ouverte.commentaires; $('fa-frais').checked = ouverte.frais;
