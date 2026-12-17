@@ -1583,9 +1583,9 @@ select:focus { outline: none; border-color: var(--accent); }
 .fa-act { white-space: nowrap; text-align: right; }
 .fa-act .btn, .fa-act .fa-icone { margin-left: 6px; }
 /* Cases vides : les boutons restent alignés d'une ligne à l'autre ($, Visualiser, Télécharger, Modifier). */
-.fa-grille { display: grid; grid-template-columns: 36px 36px 36px 84px; gap: 6px; justify-content: end; align-items: center; }
-.fa-grille > * { margin-left: 0 !important; }
-.fa-grille .btn { width: 100%; box-sizing: border-box; padding-left: 0; padding-right: 0; text-align: center; }
+.fa-actions-grille { display: grid; grid-template-columns: 36px 36px 36px 84px; gap: 6px; justify-content: end; align-items: center; }
+.fa-actions-grille > * { margin-left: 0 !important; }
+.fa-actions-grille .btn { width: 100%; box-sizing: border-box; padding-left: 0; padding-right: 0; text-align: center; }
 .fa-case-vide { display: block; width: 36px; height: 36px; }
 .fa-vide { text-align: center; color: var(--tbl-muted); padding: 24px !important; }
 .fa-icone { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--tbl-line); border-radius: var(--tbl-radius-btn); background: transparent; color: var(--text); cursor: pointer; vertical-align: middle; }
@@ -1683,8 +1683,8 @@ select:focus { outline: none; border-color: var(--accent); }
   .fa-lignes td::before { content: attr(data-lib); display: block; font-size: 0.72rem; color: var(--tbl-muted); }
   .fa-lignes td.fa-act::before { display: none; }
   .fa-lignes .fa-case-vide { display: none; }
-  .fa-lignes .fa-grille { display: flex; flex-wrap: wrap; justify-content: flex-start; }
-  .fa-lignes .fa-grille .btn { width: auto; padding-left: 10px; padding-right: 10px; }
+  .fa-lignes .fa-actions-grille { display: flex; flex-wrap: wrap; justify-content: flex-start; }
+  .fa-lignes .fa-actions-grille .btn { width: auto; padding-left: 10px; padding-right: 10px; }
   .fa-lignes td.fa-num { text-align: left; }
 }
 
@@ -1821,8 +1821,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=44aeee1 · 2026-12-16 19:40"></script>
-<script src="liseuse-adresse.js?v=44aeee1 · 2026-12-16 19:40"></script>
+<script src="paiement-stripe.js?v=d59e306 · 2026-12-16 19:59"></script>
+<script src="liseuse-adresse.js?v=d59e306 · 2026-12-16 19:59"></script>
 <script>
 (function () {
   'use strict';
@@ -1830,9 +1830,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     44aeee1 · 2026-12-16 19:40 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     d59e306 · 2026-12-16 19:59 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = '44aeee1 · 2026-12-16 19:40';
+  var VERSION_TBL = 'd59e306 · 2026-12-16 19:59';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -4769,7 +4769,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
         '<td>' + esc(l.date ? formatDateLongue(l.date) : '') + '</td>' +
         '<td><span class="fa-badge fa-' + esc(l.statut) + '">' + esc(FA_STATUTS[l.statut] || l.statutTexte) + '</span>' + (l.rembourseeLe ? '<div class="fa-aide">le ' + esc(formatDateLongue(l.rembourseeLe)) + '</div>' : '') + '</td>' +
         '<td class="fa-num">' + faArgent(l.total) + '</td>' +
-        '<td class="fa-act"><div class="fa-grille">' + actions + '</div></td>' +
+        '<td class="fa-act"><div class="fa-actions-grille">' + actions + '</div></td>' +
       '</tr>';
     }).join('');
     // Au plus FA_LIGNES_VISIBLES lignes avant que la grille défile (l'en-tête reste en haut).
