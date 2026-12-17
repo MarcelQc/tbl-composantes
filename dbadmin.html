@@ -1605,20 +1605,23 @@ select:focus { outline: none; border-color: var(--accent); }
 
 /* Saisie d'une facture en fenêtre popup, à la hauteur du bouton cliqué (règle du 8 novembre 2026) ; au-dessous de la
    fenêtre de paiement et des messages (#tbl-paiement, z-index 300). */
-#fa-popup { position: absolute; left: 0; top: 0; width: 100%; height: 0; z-index: 200; }
-#fa-popup .fa-voile { position: fixed; inset: 0; background: rgba(0,0,0,.72); }
-#fa-popup .fa-boite { position: absolute; left: 50%; transform: translateX(-50%); width: min(760px, calc(100% - 48px)); box-shadow: 0 20px 50px rgba(0,0,0,.6); border-radius: var(--tbl-radius); }
+/* Plein cadre, comme la fenêtre Commentaires (décision de Marcel, 17 décembre 2026) : la saisie d'une facture couvre tout le cadre de la composante ;
+   la fenêtre de paiement et les messages (z-index 300) s'ouvrent par-dessus, à la hauteur du bouton cliqué. */
+#fa-popup { position: fixed; inset: 0; z-index: 200; background: var(--bg-panel); overflow-y: auto; }
+#fa-popup .fa-voile { display: none; }
+#fa-popup .fa-boite { position: relative; width: min(900px, calc(100% - 52px)); margin: 18px auto 24px; }
+@media (max-width: 760px) { #fa-popup .fa-boite { width: calc(100% - 20px); margin: 10px auto 16px; } }
 #fa-popup .fa-attente { background: var(--tbl-paper); border: 1px solid var(--tbl-line); border-top: 4px solid var(--tbl-accent); border-radius: var(--tbl-radius); padding: 28px 24px; text-align: center; color: var(--tbl-muted); }
 /* Version compacte dans le popup : le cadre de la composante est étroit et de hauteur fixe */
-#fa-popup .fa-bandeau { padding: 14px 44px 14px 18px; }   /* la place de la croix */
+#fa-popup .fa-bandeau { padding: 14px 110px 14px 18px; }   /* la place du bouton Fermer */
 #fa-popup .fa-section { padding: 14px 18px; }
 #fa-popup .fa-barre { padding: 12px 18px; }
 #fa-popup .fa-facture textarea { min-height: 64px; }
 #fa-popup .fa-bas { gap: 16px; }
 #fa-popup .fa-entete { grid-template-columns: 1fr 1.6fr; gap: 12px; }
 #fa-popup .fa-facture { margin-top: 0; }
-#fa-popup .fa-x { position: absolute; top: 8px; right: 10px; z-index: 2; background: none; border: 0; color: var(--tbl-muted); font-size: 1.6rem; line-height: 1; cursor: pointer; }
-#fa-popup .fa-x:hover { color: #fff; }
+#fa-popup .fa-x { position: absolute; top: 12px; right: 14px; z-index: 2; background: var(--tbl-paper-2); border: 1px solid var(--tbl-line); border-radius: 8px; color: var(--tbl-ink); font-size: .85rem; padding: 6px 14px; cursor: pointer; }
+#fa-popup .fa-x:hover { border-color: var(--tbl-accent); }
 /* Message d'erreur : icône X rouge, message, bouton OK */
 .fa-err { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }
 .fa-err p { margin: 0; }
@@ -1821,8 +1824,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=5fe6b6a · 2026-12-17 07:06"></script>
-<script src="liseuse-adresse.js?v=5fe6b6a · 2026-12-17 07:06"></script>
+<script src="paiement-stripe.js?v=1d11780 · 2026-12-17 12:40"></script>
+<script src="liseuse-adresse.js?v=1d11780 · 2026-12-17 12:40"></script>
 <script>
 (function () {
   'use strict';
@@ -1830,9 +1833,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     5fe6b6a · 2026-12-17 07:06 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     1d11780 · 2026-12-17 12:40 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = '5fe6b6a · 2026-12-17 07:06';
+  var VERSION_TBL = '1d11780 · 2026-12-17 12:40';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -4791,13 +4794,13 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     if (!bouton) return;
     var l = fa.liste.factures.filter(function (x) { return x.id === fa.selection; })[0] || null;
     // Facture à payer (pas encore encaissée) : le bouton devient « Annuler » (la facture passe à Annulée). Sinon « Rembourser ».
-    var suppression = !!(l && l.statut === 'apayer');
+    var suppression = !!(l && (l.statut === 'apayer' || l.statut === 'gratuite'));
     bouton.textContent = (suppression ? 'Annuler' : 'Rembourser') + (l ? ' ' + l.numero : '');
     bouton.disabled = suppression ? !l.supprimable : !(l && l.remboursable);
     bouton.classList.toggle('btn-primary', !bouton.disabled);   // rouge, comme Nouvelle facture, quand l'action est possible
     var raison = 'Choisissez une facture dans la liste.';
     if (suppression) {
-      bouton.title = l.supprimable ? 'Annuler la facture ' + l.numero + ' (elle passe à Annulée)' : 'Seules les factures de la facturation admin (FAC) s’annulent ici.';
+      bouton.title = l.supprimable ? 'Annuler la facture ' + l.numero + ' (elle passe à Annulée)' : 'Seules les factures à payer de la facturation admin (FAC) et les factures gratuites s’annulent ici.';
       return;
     }
     if (l && !l.remboursable) {
@@ -4821,15 +4824,15 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   // Bouton de l'en-tête : Annuler une facture à payer, Rembourser une facture payée.
   function faActionEntete(bouton) {
     var l = fa.liste.factures.filter(function (x) { return x.id === fa.selection; })[0];
-    if (l && l.statut === 'apayer') { faOuvrirSuppression(bouton, l); } else { faOuvrirRemboursement(bouton); }
+    if (l && (l.statut === 'apayer' || l.statut === 'gratuite')) { faOuvrirSuppression(bouton, l); } else { faOuvrirRemboursement(bouton); }
   }
 
-  // Annulation d'une facture à payer : annulée chez Stripe, statut Annulée, PDF marqué ANNULÉE. L'auteur la voit « Annulée » (avec la date) dans l'EDA.
+  // Annulation d'une facture à payer (annulée chez Stripe) ou gratuite (rien à annuler chez Stripe) : statut Annulée, PDF marqué ANNULÉE, courriel à l'auteur. L'auteur la voit « Annulée » (avec la date) dans l'EDA.
   async function faOuvrirSuppression(bouton, l) {
     if (!l || !l.supprimable) return;
     var choix = await window.TblPaiement.choisir({
       titre: 'Annuler la facture ' + l.numero + ' ?',
-      corps: 'La facture de ' + faArgent(l.total) + ' pour ' + l.auteurNom + ' ne pourra plus être payée. Elle reste dans la liste avec le statut Annulée, et son PDF porte la mention ANNULÉE. Aucun courriel n’est envoyé à l’auteur.',
+      corps: (l.statut === 'gratuite' ? 'La facture gratuite de ' + l.auteurNom + ' sera annulée.' : 'La facture de ' + faArgent(l.total) + ' pour ' + l.auteurNom + ' ne pourra plus être payée.') + ' Elle reste dans la liste avec le statut Annulée, et son PDF porte la mention ANNULÉE. L’auteur est avisé par courriel.',
       boutons: [{ id: 'non', libelle: 'Garder la facture' }, { id: 'oui', libelle: 'Annuler la facture', principal: true }],
       ancre: bouton
     });
@@ -5035,7 +5038,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     return window.TblPaiement.choisir({ titre: 'Erreur', corps: corps, boutons: [{ id: 'ok', libelle: 'OK', principal: true }], ancre: ancre || document.activeElement });
   }
 
-  // Fenêtre popup de la saisie, dont le haut est à la hauteur du bouton cliqué (sans dépasser le bas de la page).
+  // Fenêtre de saisie en plein cadre (même cadre que les Commentaires).
   // La fenêtre de paiement est haute : elle s'ouvre au haut du popup de facture (et non à la hauteur du bouton, en bas)
   // pour tenir dans la partie visible sans faire défiler.
   function faHautPopup(repli) { return document.querySelector('#fa-popup .fa-boite') || repli; }
@@ -5044,22 +5047,25 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     if (ancien) ancien.remove();
     var racine = document.createElement('div');
     racine.id = 'fa-popup';
-    racine.innerHTML = '<div class="fa-voile"></div><div class="fa-boite" role="dialog" aria-modal="true" aria-label="Facture"><button type="button" class="fa-x" id="fa-x" aria-label="Fermer">&times;</button><div class="fa-contenu"></div></div>';
+    racine.innerHTML = '<div class="fa-voile"></div><div class="fa-boite" role="dialog" aria-modal="true" aria-label="Facture"><button type="button" class="fa-x" id="fa-x">Fermer</button><div class="fa-contenu"></div></div>';
     document.body.appendChild(racine);
-    var boite = racine.querySelector('.fa-boite');
-    var re = ancre && ancre.getBoundingClientRect ? ancre.getBoundingClientRect() : null;
-    var hauteurAncre = re ? re.top + window.scrollY : window.scrollY + 20;
-    function placer() {
-      // À la hauteur du bouton, sans dépasser le bas du cadre visible de la composante (qui est de hauteur fixe).
-      var y = Math.min(hauteurAncre - 20, window.scrollY + window.innerHeight - boite.offsetHeight - 12);
-      boite.style.top = Math.max(window.scrollY + 12, y) + 'px';
+    // Plein cadre : la page derrière ne défile plus, et le focus revient au bouton d'ouverture à la fermeture.
+    document.body.style.overflow = 'hidden';
+    function surEchap(ev) {
+      if (ev.key !== 'Escape' || ev.defaultPrevented) return;
+      if (document.querySelector('#tbl-paiement .tp-btn')) return;   // une confirmation ou une erreur est ouverte par-dessus
+      var x = document.getElementById('fa-x');
+      if (x) x.click();
     }
-    placer();
-    var obs = window.ResizeObserver ? new ResizeObserver(placer) : null;
-    if (obs) obs.observe(boite);
+    document.addEventListener('keydown', surEchap);
     return {
       contenu: racine.querySelector('.fa-contenu'),
-      fermer: function () { if (obs) obs.disconnect(); racine.remove(); }
+      fermer: function () {
+        document.removeEventListener('keydown', surEchap);
+        document.body.style.overflow = '';
+        racine.remove();
+        if (ancre && ancre.isConnected && ancre.focus) ancre.focus();
+      }
     };
   }
 
