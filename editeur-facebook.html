@@ -398,7 +398,7 @@ function toast(texte, classe) {
 }
 
 /* ---------- Version publiée (ligne grise, comme l'EDC) ---------- */
-var VERSION_TBL = 'de55548 · 2026-12-17 12:52';
+var VERSION_TBL = '489afeb · 2026-12-17 12:55';
 function texteVersion(admin) {
   // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
   if (VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0) { return 'Version locale (non publiée)'; }
@@ -930,6 +930,7 @@ function ouvrirPaiement(totalAffiche) {
   function demarrer(r) {
     rep = r;
     titre.textContent = 'Votre facture est prête';
+    b.style.background = '#22252b';   // fond gris un peu plus pâle pour cette fenêtre (17 décembre 2026)
     intro.textContent = 'Facture ' + (rep.facture || '') + ' : ' + argent(rep.total || 0) + '. Payez-la par carte ci-dessous : le paiement est traité de façon sécurisée par Stripe, notre partenaire de paiement. Le bouton Annuler annule la facture, sans courriel.';
     payerBt.textContent = 'Payer ' + argent(rep.total || 0);
     lienSecours.href = rep.lienPaiement;

@@ -236,6 +236,7 @@
     function demarrer(r) {
       rep = r;
       titre.textContent = 'Votre facture est prête';
+      b.style.background = '#22252b';   // fond gris un peu plus pâle pour cette fenêtre (17 décembre 2026)
       intro.textContent = typeof textes.intro === 'function' ? textes.intro(rep)
         : 'Facture ' + (rep.facture || '') + ' : ' + argent(rep.total || 0) + '. Payez-la par carte ci-dessous : le paiement est traité de façon sécurisée par Stripe, notre partenaire de paiement. Le bouton Annuler annule la facture, sans courriel.';
       if (o.sansAnnulation) { fermerBt.textContent = 'Fermer'; }
