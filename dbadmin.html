@@ -1582,6 +1582,9 @@ select:focus { outline: none; border-color: var(--accent); }
 .fa-grille td.fa-num { color: var(--tbl-ok); font-weight: 700; }
 .fa-act { white-space: nowrap; text-align: right; }
 .fa-act .btn, .fa-act .fa-icone { margin-left: 6px; }
+/* Cases vides : les boutons restent alignés d'une ligne à l'autre ($, Visualiser, Télécharger, Modifier). */
+.fa-vide { display: inline-block; width: 36px; height: 36px; margin-left: 6px; vertical-align: middle; }
+.fa-vide.fa-vide-large { width: 82px; }
 .fa-vide { text-align: center; color: var(--tbl-muted); padding: 24px !important; }
 .fa-icone { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--tbl-line); border-radius: var(--tbl-radius-btn); background: transparent; color: var(--text); cursor: pointer; vertical-align: middle; }
 .fa-icone:hover { border-color: var(--tbl-accent); }
@@ -1677,6 +1680,7 @@ select:focus { outline: none; border-color: var(--accent); }
   .fa-lignes tr.fa-ligne td { background: transparent; border: 0 !important; padding: 0 0 8px; }
   .fa-lignes td::before { content: attr(data-lib); display: block; font-size: 0.72rem; color: var(--tbl-muted); }
   .fa-lignes td.fa-act::before { display: none; }
+  .fa-lignes .fa-vide { display: none; }
   .fa-lignes td.fa-num { text-align: left; }
 }
 
@@ -1813,8 +1817,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=47b490d · 2026-12-16 19:06"></script>
-<script src="liseuse-adresse.js?v=47b490d · 2026-12-16 19:06"></script>
+<script src="paiement-stripe.js?v=fffc277 · 2026-12-16 19:23"></script>
+<script src="liseuse-adresse.js?v=fffc277 · 2026-12-16 19:23"></script>
 <script>
 (function () {
   'use strict';
@@ -1822,9 +1826,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     47b490d · 2026-12-16 19:06 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     fffc277 · 2026-12-16 19:23 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = '47b490d · 2026-12-16 19:06';
+  var VERSION_TBL = 'fffc277 · 2026-12-16 19:23';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -4736,6 +4740,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     }
     corps.innerHTML = lignes.map(function (l) {
       var actions = '';
+      var caseDollar = l.statut === 'apayer' || l.statut === 'paye';
+      if (!caseDollar) { actions += '<span class="fa-vide" aria-hidden="true"></span>'; }
       if (l.statut === 'apayer') {
         actions += '<button class="fa-icone fa-encaisser" data-act="encaisser" data-id="' + esc(l.id) + '" title="Encaisser cette facture" aria-label="Encaisser ' + esc(l.numero) + '">' + faDollarSvg() + '</button>';
       } else if (l.statut === 'paye') {
@@ -4745,6 +4751,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
         actions += '<button class="fa-icone fa-principal" data-act="voir" data-id="' + esc(l.id) + '" title="Visualiser le PDF" aria-label="Visualiser le PDF ' + esc(l.numero) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>' +
           '<button class="fa-icone" data-act="telecharger" data-id="' + esc(l.id) + '" title="Télécharger" aria-label="Télécharger ' + esc(l.numero) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></button>';
       }
+      if (!(l.pdf && (l.statut === 'apayer' || l.statut === 'paye' || l.statut === 'gratuite' || l.statut === 'detruite' || l.statut === 'remboursee'))) {
+        actions += '<span class="fa-vide" aria-hidden="true"></span><span class="fa-vide" aria-hidden="true"></span>';
+      }
+      if (!l.modifiable) { actions += '<span class="fa-vide fa-vide-large" aria-hidden="true"></span>'; }
       if (l.modifiable) {
         actions += '<button class="btn btn-sm" data-act="modifier" data-id="' + esc(l.id) + '">Modifier</button>';
       }
