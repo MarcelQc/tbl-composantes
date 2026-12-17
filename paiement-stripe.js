@@ -106,8 +106,8 @@
     return promesseStripe;
   }
 
-  // Place le haut de la fenêtre à la hauteur du bouton cliqué (figée à l'ouverture), sans dépasser le bas de la
-  // page ; suit seulement sa taille.
+  // Centre la fenêtre dans la fenêtre active (partie visible du cadre) ; suit sa taille. Le bouton de référence n'est
+  // plus utilisé pour la hauteur (règle du 17 décembre 2026).
   // element : bouton de référence donné par la composante (ex. « Payer et envoyer »), sinon le dernier bouton cliqué.
   function placer(boite, element) {
     var re = element && element.getBoundingClientRect ? element.getBoundingClientRect() : null;
@@ -117,7 +117,8 @@
       var haut = window.scrollY;
       var bas = haut + window.innerHeight;
       var h = boite.offsetHeight;
-      var y = ancre !== null ? ancre - 20 : haut + 20;
+      // Centrée dans la fenêtre active (règle du 17 décembre 2026), jamais coupée par le haut ni par le bas.
+      var y = haut + (window.innerHeight - h) / 2;
       y = Math.min(y, bas - h - 12);
       boite.style.top = Math.max(haut + 12, y) + 'px';
     }

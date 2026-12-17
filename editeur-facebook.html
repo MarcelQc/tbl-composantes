@@ -352,8 +352,8 @@ function placerFenetre(boite) {
   var haut = hautAncre();
   function placer() {
     var h = boite.offsetHeight;
-    var max = Math.max(10, window.innerHeight - h - 10);
-    boite.style.top = Math.min(Math.max(10, haut - 40), max) + 'px';
+    // Centrée dans la fenêtre active (règle du 17 décembre 2026)
+    boite.style.top = Math.max(10, (window.innerHeight - h) / 2) + 'px';
   }
   placer();
   if (window.ResizeObserver) { new ResizeObserver(placer).observe(boite); }
@@ -398,7 +398,7 @@ function toast(texte, classe) {
 }
 
 /* ---------- Version publiée (ligne grise, comme l'EDC) ---------- */
-var VERSION_TBL = '24df26e · 2026-12-17 16:41';
+var VERSION_TBL = '212be4c · 2026-12-17 17:17';
 function texteVersion(admin) {
   // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
   if (VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0) { return 'Version locale (non publiée)'; }
