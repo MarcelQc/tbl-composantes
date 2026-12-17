@@ -1810,8 +1810,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=8f236f2 · 2026-12-16 18:41"></script>
-<script src="liseuse-adresse.js?v=8f236f2 · 2026-12-16 18:41"></script>
+<script src="paiement-stripe.js?v=d8999f0 · 2026-12-16 18:59"></script>
+<script src="liseuse-adresse.js?v=d8999f0 · 2026-12-16 18:59"></script>
 <script>
 (function () {
   'use strict';
@@ -1819,9 +1819,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     8f236f2 · 2026-12-16 18:41 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     d8999f0 · 2026-12-16 18:59 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = '8f236f2 · 2026-12-16 18:41';
+  var VERSION_TBL = 'd8999f0 · 2026-12-16 18:59';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -4605,7 +4605,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   // Mis à jour manuellement par le skill dashboard-export-publicite.
   /* ===================== Facturation de l'administrateur ===================== */
   // Plan « Facturation admin » (28 novembre 2026), prototype : Prototype\Facturation\facturation-admin.html.
-  // Deux vues : l'onglet « Documents » (toutes les factures, filtres, Encaisser, Annuler, rapport à recevoir pour le
+  // Deux vues : l'onglet « Documents » (toutes les factures, filtres, Encaisser, rapport à recevoir pour le
   // comptable) et la saisie d'une facture en fenêtre popup (bouton Nouvelle facture ou Modifier de l'onglet Documents).
   // Serveur : backend/facturation-admin.web.js (Auteurs.admin relu à chaque appel). Paiement : paiement-stripe.js.
 
@@ -4738,15 +4738,12 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       } else if (l.statut === 'paye') {
         actions += '<span class="fa-icone fa-paye" title="Facture payée">' + faDollarSvg() + '</span>';
       }
-      if (l.pdf && (l.statut === 'paye' || l.statut === 'gratuite' || l.statut === 'detruite')) {
-        actions += '<button class="fa-icone" data-act="voir" data-id="' + esc(l.id) + '" title="Consulter" aria-label="Consulter ' + esc(l.numero) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>' +
+      if (l.pdf && (l.statut === 'apayer' || l.statut === 'paye' || l.statut === 'gratuite' || l.statut === 'detruite' || l.statut === 'remboursee')) {
+        actions += '<button class="fa-icone" data-act="voir" data-id="' + esc(l.id) + '" title="Visualiser le PDF" aria-label="Visualiser le PDF ' + esc(l.numero) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>' +
           '<button class="fa-icone" data-act="telecharger" data-id="' + esc(l.id) + '" title="Télécharger" aria-label="Télécharger ' + esc(l.numero) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></button>';
       }
       if (l.modifiable) {
         actions += '<button class="btn btn-sm" data-act="modifier" data-id="' + esc(l.id) + '">Modifier</button>';
-      }
-      if (l.statut === 'apayer') {
-        actions += '<button class="btn btn-sm fa-danger" data-act="annuler" data-id="' + esc(l.id) + '">Annuler</button>';
       }
       return '<tr data-id="' + esc(l.id) + '" class="fa-ligne' + (l.id === fa.selection ? ' fa-choisie' : '') + '">' +
         '<td><strong>' + esc(l.numero) + '</strong>' + (l.essai ? ' <span class="fa-badge fa-essai">Essai</span>' : '') + (l.description ? '<div class="fa-aide">' + esc(l.description) + '</div>' : '') + '</td>' +
@@ -4999,22 +4996,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       if (act === 'voir' || act === 'telecharger') { faOuvrirPdf(ligne.id, act === 'voir' ? 'voir' : 'telecharger'); return; }
       if (act === 'modifier') { fa.modifier = ligne.id; faOuvrirSaisie(b); return; }
       if (act === 'encaisser') { faEncaisser(ligne.id, faArgent(ligne.total), b, function () { renderTab('documents'); }, null); return; }
-      if (act === 'annuler') {
-        window.TblPaiement.choisir({
-          titre: 'Annuler la facture ' + ligne.numero + ' ?',
-          corps: 'La facture de ' + faArgent(ligne.total) + ' pour ' + ligne.auteurNom + ' sera annulée chez Stripe et ne pourra plus être payée. Elle reste dans la liste, avec le statut Annulée. Aucun courriel n’est envoyé.',
-          boutons: [{ id: 'non', libelle: 'Garder la facture' }, { id: 'oui', libelle: 'Annuler la facture', principal: true }],
-          ancre: b
-        }).then(function (choix) {
-          if (choix !== 'oui') return;
-          appeler('annulerFactureAPayer', { transactionId: ligne.id }).then(function (r) {
-            if (!r || r.ok === false) { alert((r && r.message) || 'L’annulation n’a pas pu être faite.'); }
-            else if (r.paye) { alert('Cette facture a été payée entre-temps : elle n’est pas annulée.'); }
-            else if (!r.annulee) { alert('Stripe a refusé l’annulation. Réessayez dans un moment.'); }
-            renderTab('documents');
-          }).catch(function (e) { alert(e.message); });
-        });
-      }
     });
     var premiere = faFiltrer(fa.liste.factures)[0];   // à l'entrée dans l'onglet, la première ligne de la liste est choisie
     fa.selection = premiere ? premiere.id : null;
