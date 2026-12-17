@@ -1544,9 +1544,9 @@ select:focus { outline: none; border-color: var(--accent); }
 .fa-badge.fa-nouvelle { background: var(--tbl-blue); color: #06142b; border-color: var(--tbl-blue); }
 .fa-badge.fa-apayer { background: var(--tbl-orange); color: #2b1c00; border-color: var(--tbl-orange); }
 .fa-badge.fa-paye, .fa-badge.fa-gratuite { background: var(--tbl-ok); color: #06210f; border-color: var(--tbl-ok); }
-.fa-badge.fa-annulee, .fa-badge.fa-autre { background: transparent; color: var(--tbl-muted); border-color: var(--tbl-line); }
+.fa-badge.fa-autre { background: transparent; color: var(--tbl-muted); border-color: var(--tbl-line); }
 .fa-badge.fa-remboursee { background: transparent; color: var(--tbl-blue); border-color: var(--tbl-blue); }
-.fa-badge.fa-detruite { background: transparent; color: var(--tbl-accent); border-color: var(--tbl-accent); }
+.fa-badge.fa-annulee { background: transparent; color: var(--tbl-accent); border-color: var(--tbl-accent); }
 .fa-badge.fa-averifier { background: var(--tbl-accent); color: #fff; border-color: var(--tbl-accent); }
 .fa-badge[hidden] { display: none; }
 .fa-badge.fa-essai { background: #fff; color: var(--tbl-accent); border-color: #fff; margin-left: 6px; }
@@ -1821,8 +1821,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=aed569b · 2026-12-17 07:00"></script>
-<script src="liseuse-adresse.js?v=aed569b · 2026-12-17 07:00"></script>
+<script src="paiement-stripe.js?v=5fe6b6a · 2026-12-17 07:06"></script>
+<script src="liseuse-adresse.js?v=5fe6b6a · 2026-12-17 07:06"></script>
 <script>
 (function () {
   'use strict';
@@ -1830,9 +1830,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     aed569b · 2026-12-17 07:00 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     5fe6b6a · 2026-12-17 07:06 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = 'aed569b · 2026-12-17 07:00';
+  var VERSION_TBL = '5fe6b6a · 2026-12-17 07:06';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -4636,7 +4636,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   function faDollarSvg() {
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="17" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="700" fill="currentColor">$</text></svg>';
   }
-  var FA_STATUTS = { apayer: 'À payer', paye: 'Payée', gratuite: 'Gratuité', annulee: 'Annulée', detruite: 'Détruite', remboursee: 'Remboursée', averifier: 'À vérifier', autre: 'Autre' };
+  var FA_STATUTS = { apayer: 'À payer', paye: 'Payée', gratuite: 'Gratuité', annulee: 'Annulée', remboursee: 'Remboursée', averifier: 'À vérifier', autre: 'Autre' };
   var FA_PROVENANCES = { EDA: 'Espace Auteurs', EDL: 'Éditeur de livre', EDC: 'Éditeur de coffret', EDF: 'Éditeur Facebook', FAC: 'Facturation admin' };
 
   // Fenêtre de paiement (paiement-stripe.js) pour une facture à payer. surFin : appelée quand la facture est payée.
@@ -4755,11 +4755,11 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       } else if (l.statut === 'paye') {
         actions += '<span class="fa-icone fa-paye" title="Facture payée">' + faDollarSvg() + '</span>';
       }
-      if (l.pdf && (l.statut === 'apayer' || l.statut === 'paye' || l.statut === 'gratuite' || l.statut === 'detruite' || l.statut === 'remboursee')) {
+      if (l.pdf && (l.statut === 'apayer' || l.statut === 'paye' || l.statut === 'gratuite' || l.statut === 'annulee' || l.statut === 'remboursee')) {
         actions += '<button class="fa-icone fa-principal" data-act="voir" data-id="' + esc(l.id) + '" title="Visualiser le PDF" aria-label="Visualiser le PDF ' + esc(l.numero) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>' +
           '<button class="fa-icone" data-act="telecharger" data-id="' + esc(l.id) + '" title="Télécharger" aria-label="Télécharger ' + esc(l.numero) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></button>';
       }
-      if (!(l.pdf && (l.statut === 'apayer' || l.statut === 'paye' || l.statut === 'gratuite' || l.statut === 'detruite' || l.statut === 'remboursee'))) {
+      if (!(l.pdf && (l.statut === 'apayer' || l.statut === 'paye' || l.statut === 'gratuite' || l.statut === 'annulee' || l.statut === 'remboursee'))) {
         actions += '<span class="fa-case-vide" aria-hidden="true"></span><span class="fa-case-vide" aria-hidden="true"></span>';
       }
       if (!l.modifiable) { actions += '<span class="fa-case-vide" aria-hidden="true"></span>'; }
@@ -4771,7 +4771,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
         '<td>' + esc(l.auteurNom) + '</td>' +
         '<td><span class="fa-prov" title="' + esc(FA_PROVENANCES[l.provenance] || l.service) + '">' + esc(l.provenance) + '</span></td>' +
         '<td>' + esc(l.date ? formatDateCourte(l.date) : '') + '</td>' +
-        '<td><span class="fa-badge fa-' + esc(l.statut) + '">' + esc(FA_STATUTS[l.statut] || l.statutTexte) + '</span>' + (l.rembourseeLe ? '<div class="fa-aide">le ' + esc(formatDateLongue(l.rembourseeLe)) + '</div>' : '') + '</td>' +
+        '<td><span class="fa-badge fa-' + esc(l.statut) + '">' + esc(FA_STATUTS[l.statut] || l.statutTexte) + '</span>' + (l.rembourseeLe ? '<div class="fa-aide">le ' + esc(formatDateCourte(l.rembourseeLe)) + '</div>' : '') + (l.statut === 'annulee' && l.annuleeLe ? '<div class="fa-aide">le ' + esc(formatDateCourte(l.annuleeLe)) + '</div>' : '') + '</td>' +
         '<td class="fa-num">' + faArgent(l.total) + '</td>' +
         '<td class="fa-act"><div class="fa-actions-grille">' + actions + '</div></td>' +
       '</tr>';
@@ -4790,14 +4790,14 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     var bouton = document.getElementById('fa-rembourser');
     if (!bouton) return;
     var l = fa.liste.factures.filter(function (x) { return x.id === fa.selection; })[0] || null;
-    // Facture à payer (pas encore encaissée) : le bouton devient « Supprimer » (la facture passe à Détruite). Sinon « Rembourser ».
+    // Facture à payer (pas encore encaissée) : le bouton devient « Annuler » (la facture passe à Annulée). Sinon « Rembourser ».
     var suppression = !!(l && l.statut === 'apayer');
-    bouton.textContent = (suppression ? 'Supprimer' : 'Rembourser') + (l ? ' ' + l.numero : '');
+    bouton.textContent = (suppression ? 'Annuler' : 'Rembourser') + (l ? ' ' + l.numero : '');
     bouton.disabled = suppression ? !l.supprimable : !(l && l.remboursable);
     bouton.classList.toggle('btn-primary', !bouton.disabled);   // rouge, comme Nouvelle facture, quand l'action est possible
     var raison = 'Choisissez une facture dans la liste.';
     if (suppression) {
-      bouton.title = l.supprimable ? 'Supprimer la facture ' + l.numero + ' (elle passe à Détruite)' : 'Seules les factures de la facturation admin (FAC) se suppriment ici.';
+      bouton.title = l.supprimable ? 'Annuler la facture ' + l.numero + ' (elle passe à Annulée)' : 'Seules les factures de la facturation admin (FAC) s’annulent ici.';
       return;
     }
     if (l && !l.remboursable) {
@@ -4818,26 +4818,26 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     return window.TblPaiement.choisir({ titre: 'Une erreur est survenue', corps: corps, boutons: [{ id: 'ok', libelle: 'OK', principal: true }], ancre: ancre });
   }
 
-  // Bouton de l'en-tête : Supprimer une facture à payer, Rembourser une facture payée.
+  // Bouton de l'en-tête : Annuler une facture à payer, Rembourser une facture payée.
   function faActionEntete(bouton) {
     var l = fa.liste.factures.filter(function (x) { return x.id === fa.selection; })[0];
     if (l && l.statut === 'apayer') { faOuvrirSuppression(bouton, l); } else { faOuvrirRemboursement(bouton); }
   }
 
-  // Suppression d'une facture à payer : annulée chez Stripe, statut Détruite, PDF marqué DÉTRUITE. L'auteur la voit « Détruite » dans l'EDA.
+  // Annulation d'une facture à payer : annulée chez Stripe, statut Annulée, PDF marqué ANNULÉE. L'auteur la voit « Annulée » (avec la date) dans l'EDA.
   async function faOuvrirSuppression(bouton, l) {
     if (!l || !l.supprimable) return;
     var choix = await window.TblPaiement.choisir({
-      titre: 'Supprimer la facture ' + l.numero + ' ?',
-      corps: 'La facture de ' + faArgent(l.total) + ' pour ' + l.auteurNom + ' ne pourra plus être payée. Elle reste dans la liste avec le statut Détruite, et son PDF porte la mention DÉTRUITE. Aucun courriel n’est envoyé à l’auteur.',
-      boutons: [{ id: 'non', libelle: 'Garder la facture' }, { id: 'oui', libelle: 'Supprimer la facture', principal: true }],
+      titre: 'Annuler la facture ' + l.numero + ' ?',
+      corps: 'La facture de ' + faArgent(l.total) + ' pour ' + l.auteurNom + ' ne pourra plus être payée. Elle reste dans la liste avec le statut Annulée, et son PDF porte la mention ANNULÉE. Aucun courriel n’est envoyé à l’auteur.',
+      boutons: [{ id: 'non', libelle: 'Garder la facture' }, { id: 'oui', libelle: 'Annuler la facture', principal: true }],
       ancre: bouton
     });
     if (choix !== 'oui') return;
     bouton.disabled = true;
     try {
       var r = await appeler('supprimerFactureAdmin', { transactionId: l.id });
-      if (!r || r.ok === false) { faMajRembourser(); await faErreur((r && r.message) || 'La facture n’a pas pu être supprimée.', bouton); return; }
+      if (!r || r.ok === false) { faMajRembourser(); await faErreur((r && r.message) || 'La facture n’a pas pu être annulée.', bouton); return; }
       fa.selection = null;
       renderTab('documents');
     } catch (e) { faMajRembourser(); await faErreur(e.message, bouton); }
@@ -4989,7 +4989,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       '</div>' +
       '<div class="fa-filtres">' +
         '<label>Auteur<select id="fa-f-auteur">' + faOptions(vauteurs, 'Tous les auteurs', fa.filtres.auteur) + '</select></label>' +
-        '<label>Statut<select id="fa-f-statut">' + faOptions(['apayer', 'paye', 'gratuite', 'annulee', 'detruite', 'remboursee', 'averifier'].map(function (s) { return { valeur: s, libelle: FA_STATUTS[s] }; }), 'Tous les statuts', fa.filtres.statut) + '</select></label>' +
+        '<label>Statut<select id="fa-f-statut">' + faOptions(['apayer', 'paye', 'gratuite', 'annulee', 'remboursee', 'averifier'].map(function (s) { return { valeur: s, libelle: FA_STATUTS[s] }; }), 'Tous les statuts', fa.filtres.statut) + '</select></label>' +
         '<label>Provenance<select id="fa-f-prov">' + faOptions(Object.keys(FA_PROVENANCES).map(function (p) { return { valeur: p, libelle: p + ' : ' + FA_PROVENANCES[p] }; }), 'Toutes les provenances', fa.filtres.provenance) + '</select></label>' +
         '<label>Mode<select id="fa-f-essai">' + faOptions([{ valeur: 'reel', libelle: 'Réel' }, { valeur: 'essai', libelle: 'Essai' }], 'Réel et essai', fa.filtres.essai) + '</select></label>' +
         '<span class="fa-espace"></span><span id="fa-nb" class="fa-aide"></span>' +

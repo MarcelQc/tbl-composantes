@@ -383,7 +383,7 @@ textarea{min-height:96px;resize:vertical}
 .lg-icone.paye{background:#000;border-color:var(--tbl-line);color:#fff;cursor:default;opacity:1}
 .lg-icone svg text{pointer-events:none}
 .lg-icone.encaisser svg,.lg-icone.paye svg{width:22px;height:22px}
-/* Facture supprimée par l'administrateur (statut Détruite) : badge rouge à côté du titre, plus d'icône $. */
+/* Facture annulée par l'administrateur (statut Annulée) : badge rouge dans la colonne Statut, plus d'icône $. */
 /* Commentaire de la facture sous le titre, et colonne Statut (mêmes couleurs que l'ADM, onglet Documents). */
 .zone-docs .t-comm{margin-top:2px;font-size:.82rem;font-weight:400;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
 .badge-essai{display:inline-block;margin-left:6px;padding:1px 9px;border-radius:999px;background:#fff;color:var(--tbl-accent,#e52530);font-size:.72rem;font-weight:700;vertical-align:middle}
@@ -391,9 +391,8 @@ textarea{min-height:96px;resize:vertical}
 .st-badge.apayer{background:var(--tbl-orange);color:#2b1c00;border-color:var(--tbl-orange)}
 .st-badge.paye{background:var(--tbl-ok);color:#06210f;border-color:var(--tbl-ok)}
 .st-badge.rembourse{background:transparent;color:var(--tbl-blue);border-color:var(--tbl-blue)}
-.st-badge.detruite{background:transparent;color:var(--tbl-accent,#e52530);border-color:var(--tbl-accent,#e52530)}
+.st-badge.annulee{background:transparent;color:var(--tbl-accent,#e52530);border-color:var(--tbl-accent,#e52530)}
 .zone-docs .t-st-date{margin-top:2px;font-size:.78rem;color:var(--muted)}
-.badge-detruite{display:inline-block;margin-left:8px;padding:2px 9px;border:1px solid var(--tbl-accent,#c0392b);border-radius:999px;color:var(--tbl-accent,#c0392b);font-size:.72rem;font-weight:700;vertical-align:middle;white-space:nowrap}
 /* Trois icônes d'action ($, consulter, télécharger) : la colonne Actions s'élargit (104 px pour deux icônes avant). */
 .zone-docs .c-action{width:152px}
 .zone-docs tbody td.c-action{overflow:visible}
@@ -714,7 +713,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--tbl-blue);outline:non
 
 </main>
 
-<script src="paiement-stripe.js?v=aed569b · 2026-12-17 07:00"></script>
+<script src="paiement-stripe.js?v=5fe6b6a · 2026-12-17 07:06"></script>
 <script>
 (function () {
 'use strict';
@@ -867,7 +866,8 @@ function demonstration() {
       auteur: [
         { titre: 'Facture FAC-20261125002', type: 'Facture', date: jour(3), url: null, urlVisualisation: null, auteurNom: 'Marcel Turgeon', montant: '247,48 $', paiement: 'apayer', essai: true, commentaire: 'Test sans encaissement' },
         { titre: 'Facture FAC-20261120001', type: 'Facture', date: jour(8), url: null, urlVisualisation: null, auteurNom: 'Marcel Turgeon', montant: '149,47 $', paiement: 'paye' },
-        { titre: 'Facture FAC-20261115001', type: 'Facture', date: jour(14), url: null, urlVisualisation: null, auteurNom: 'Marcel Turgeon', montant: '86,23 $', paiement: 'rembourse', remboursement: { montant: '86,23 $', date: '2026-12-16' } }
+        { titre: 'Facture FAC-20261115001', type: 'Facture', date: jour(14), url: null, urlVisualisation: null, auteurNom: 'Marcel Turgeon', montant: '86,23 $', paiement: 'rembourse', remboursement: { montant: '86,23 $', date: '2026-12-16' } },
+        { titre: 'Facture FAC-20261110001', type: 'Facture', date: jour(20), url: null, urlVisualisation: null, auteurNom: 'Marcel Turgeon', montant: '57,49 $', paiement: 'annulee', annulation: { date: '2026-12-16' }, commentaire: 'Facture annulée avant le paiement' }
       ]
     }
   });
@@ -911,10 +911,10 @@ function surEspace(msg) {
 }
 
 // ===== Version publiée =====
-// aed569b · 2026-12-17 07:00 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
+// 5fe6b6a · 2026-12-17 07:06 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
 // et date, heure du Québec). Permet de vérifier que la version en ligne est bien la dernière (et non une copie
 // en cache). Ligne visible pour les administrateurs seulement ; numéro dans la console pour tous.
-var VERSION_TBL = 'aed569b · 2026-12-17 07:00';
+var VERSION_TBL = '5fe6b6a · 2026-12-17 07:06';
 // Version publiée : « hash · AAAA-MM-JJ HH:MM ». Administrateur : les deux ; auteur : la date et l'heure seulement
 // (demande de Marcel du 24 octobre 2026).
 function texteVersion(admin) {
@@ -2379,7 +2379,7 @@ function iconeDoc(type, url, titreDoc, principal) {
   }
   return a;
 }
-var STATUTS_DOC = { apayer: 'À payer', paye: 'Payée', rembourse: 'Remboursée', detruite: 'Détruite' };
+var STATUTS_DOC = { apayer: 'À payer', paye: 'Payée', rembourse: 'Remboursée', annulee: 'Annulée' };
 function creerLigneDoc(doc, avecMontant) {
   var tr = el('tr');
   function cellule(cls, texte) { var td = el('td', cls, texte || ''); if (texte) { td.title = texte; } tr.appendChild(td); return td; }
@@ -2396,6 +2396,7 @@ function creerLigneDoc(doc, avecMontant) {
     if (st) {
       celStatut.appendChild(el('span', 'st-badge ' + doc.paiement, st));
       var rb = doc.remboursement || {};
+      if (doc.paiement === 'annulee' && doc.annulation && doc.annulation.date) { celStatut.appendChild(el('div', 't-st-date', 'le ' + dateCourte(doc.annulation.date))); }
       if (doc.paiement === 'rembourse' && rb.date) { celStatut.appendChild(el('div', 't-st-date', 'le ' + dateCourte(rb.date) + (rb.montant ? ' : ' + rb.montant : ''))); }
     }
     tr.appendChild(celStatut);
@@ -2405,7 +2406,7 @@ function creerLigneDoc(doc, avecMontant) {
   var action = el('div', 'action');
   var url = urlSure(doc.url);
   var urlVue = urlSure(doc.urlVisualisation); // fournie seulement pour les PDF
-  if (doc.paiement && doc.paiement !== 'detruite' && doc.paiement !== 'rembourse') { action.appendChild(boutonEncaisser(doc)); } // facture : à payer (blanc) ou payée (noir)
+  if (doc.paiement && doc.paiement !== 'annulee' && doc.paiement !== 'rembourse') { action.appendChild(boutonEncaisser(doc)); } // facture : à payer (blanc) ou payée (noir)
   if (urlVue) { action.appendChild(iconeDoc('visualiser', urlVue, doc.titre, !!url)); }
   action.appendChild(iconeDoc('telecharger', url, doc.titre, false));
   celluleAction.appendChild(action);
