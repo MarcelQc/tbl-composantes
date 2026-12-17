@@ -1613,14 +1613,16 @@ select:focus { outline: none; border-color: var(--accent); }
 @media (max-width: 760px) { #fa-popup .fa-boite { width: calc(100% - 20px); margin: 10px auto 16px; } }
 #fa-popup .fa-attente { background: var(--tbl-paper); border: 1px solid var(--tbl-line); border-top: 4px solid var(--tbl-accent); border-radius: var(--tbl-radius); padding: 28px 24px; text-align: center; color: var(--tbl-muted); }
 /* Version compacte dans le popup : le cadre de la composante est étroit et de hauteur fixe */
-#fa-popup .fa-bandeau { padding: 14px 110px 14px 18px; }   /* la place du bouton Fermer */
+#fa-popup .fa-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+#fa-popup .fa-tete h2 { margin: 0; font-size: 1.35rem; }
+#fa-popup .fa-bandeau { padding: 14px 18px; }
 #fa-popup .fa-section { padding: 14px 18px; }
 #fa-popup .fa-barre { padding: 12px 18px; }
 #fa-popup .fa-facture textarea { min-height: 64px; }
 #fa-popup .fa-bas { gap: 16px; }
 #fa-popup .fa-entete { grid-template-columns: 1fr 1.6fr; gap: 12px; }
 #fa-popup .fa-facture { margin-top: 0; }
-#fa-popup .fa-x { position: absolute; top: 12px; right: 14px; z-index: 2; background: var(--tbl-paper-2); border: 1px solid var(--tbl-line); border-radius: 8px; color: var(--tbl-ink); font-size: .85rem; padding: 6px 14px; cursor: pointer; }
+#fa-popup .fa-x { background: var(--tbl-paper-2); border: 1px solid var(--tbl-line); border-radius: 8px; color: var(--tbl-ink); font-size: .85rem; padding: 6px 14px; cursor: pointer; }
 #fa-popup .fa-x:hover { border-color: var(--tbl-accent); }
 /* Message d'erreur : icône X rouge, message, bouton OK */
 .fa-err { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }
@@ -1824,8 +1826,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=1d11780 · 2026-12-17 12:40"></script>
-<script src="liseuse-adresse.js?v=1d11780 · 2026-12-17 12:40"></script>
+<script src="paiement-stripe.js?v=6a89c67 · 2026-12-17 12:45"></script>
+<script src="liseuse-adresse.js?v=6a89c67 · 2026-12-17 12:45"></script>
 <script>
 (function () {
   'use strict';
@@ -1833,9 +1835,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     1d11780 · 2026-12-17 12:40 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     6a89c67 · 2026-12-17 12:45 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = '1d11780 · 2026-12-17 12:40';
+  var VERSION_TBL = '6a89c67 · 2026-12-17 12:45';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -5047,7 +5049,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     if (ancien) ancien.remove();
     var racine = document.createElement('div');
     racine.id = 'fa-popup';
-    racine.innerHTML = '<div class="fa-voile"></div><div class="fa-boite" role="dialog" aria-modal="true" aria-label="Facture"><button type="button" class="fa-x" id="fa-x">Fermer</button><div class="fa-contenu"></div></div>';
+    racine.innerHTML = '<div class="fa-voile"></div><div class="fa-boite" role="dialog" aria-modal="true" aria-labelledby="fa-titre-popup"><div class="fa-tete"><h2 id="fa-titre-popup">' + (fa.modifier ? 'Modifier la facture' : 'Nouvelle facture') + '</h2><button type="button" class="fa-x" id="fa-x">Fermer</button></div><div class="fa-contenu"></div></div>';
     document.body.appendChild(racine);
     // Plein cadre : la page derrière ne défile plus, et le focus revient au bouton d'ouverture à la fermeture.
     document.body.style.overflow = 'hidden';
@@ -5167,6 +5169,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       var prochains = donnees.prochains || {};
       $('fa-numero').textContent = etatF.numero || (a && a.essai ? (prochains.essai || 'FAC-TEST-…') : (prochains.reel || 'FAC-…'));
       $('fa-numero-lib').textContent = etatF.numero ? 'Facture' : 'Prochaine facture';
+      // Titre de la fenêtre : numéro FAC- (auteur réel) ou FAC-TEST- (auteur dont le flag Testeur est vrai)
+      $('fa-titre-popup').textContent = (ouverte ? 'Modifier la facture' : 'Nouvelle facture') + ' ' + $('fa-numero').textContent;
     }
     function majStatut() {
       var b = $('fa-badge');
