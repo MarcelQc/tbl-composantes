@@ -1586,7 +1586,7 @@ select:focus { outline: none; border-color: var(--accent); }
 .fa-grille { display: grid; grid-template-columns: 36px 36px 36px 84px; gap: 6px; justify-content: end; align-items: center; }
 .fa-grille > * { margin-left: 0 !important; }
 .fa-grille .btn { width: 100%; box-sizing: border-box; padding-left: 0; padding-right: 0; text-align: center; }
-.fa-vide { display: block; width: 36px; height: 36px; }
+.fa-case-vide { display: block; width: 36px; height: 36px; }
 .fa-vide { text-align: center; color: var(--tbl-muted); padding: 24px !important; }
 .fa-icone { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--tbl-line); border-radius: var(--tbl-radius-btn); background: transparent; color: var(--text); cursor: pointer; vertical-align: middle; }
 .fa-icone:hover { border-color: var(--tbl-accent); }
@@ -1682,7 +1682,7 @@ select:focus { outline: none; border-color: var(--accent); }
   .fa-lignes tr.fa-ligne td { background: transparent; border: 0 !important; padding: 0 0 8px; }
   .fa-lignes td::before { content: attr(data-lib); display: block; font-size: 0.72rem; color: var(--tbl-muted); }
   .fa-lignes td.fa-act::before { display: none; }
-  .fa-lignes .fa-vide { display: none; }
+  .fa-lignes .fa-case-vide { display: none; }
   .fa-lignes .fa-grille { display: flex; flex-wrap: wrap; justify-content: flex-start; }
   .fa-lignes .fa-grille .btn { width: auto; padding-left: 10px; padding-right: 10px; }
   .fa-lignes td.fa-num { text-align: left; }
@@ -1821,8 +1821,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=a3306f0 · 2026-12-16 19:29"></script>
-<script src="liseuse-adresse.js?v=a3306f0 · 2026-12-16 19:29"></script>
+<script src="paiement-stripe.js?v=44aeee1 · 2026-12-16 19:40"></script>
+<script src="liseuse-adresse.js?v=44aeee1 · 2026-12-16 19:40"></script>
 <script>
 (function () {
   'use strict';
@@ -1830,9 +1830,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     a3306f0 · 2026-12-16 19:29 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     44aeee1 · 2026-12-16 19:40 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = 'a3306f0 · 2026-12-16 19:29';
+  var VERSION_TBL = '44aeee1 · 2026-12-16 19:40';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -4745,7 +4745,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     corps.innerHTML = lignes.map(function (l) {
       var actions = '';
       var caseDollar = l.statut === 'apayer' || l.statut === 'paye';
-      if (!caseDollar) { actions += '<span class="fa-vide" aria-hidden="true"></span>'; }
+      if (!caseDollar) { actions += '<span class="fa-case-vide" aria-hidden="true"></span>'; }
       if (l.statut === 'apayer') {
         actions += '<button class="fa-icone fa-encaisser" data-act="encaisser" data-id="' + esc(l.id) + '" title="Encaisser cette facture" aria-label="Encaisser ' + esc(l.numero) + '">' + faDollarSvg() + '</button>';
       } else if (l.statut === 'paye') {
@@ -4756,9 +4756,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
           '<button class="fa-icone" data-act="telecharger" data-id="' + esc(l.id) + '" title="Télécharger" aria-label="Télécharger ' + esc(l.numero) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></button>';
       }
       if (!(l.pdf && (l.statut === 'apayer' || l.statut === 'paye' || l.statut === 'gratuite' || l.statut === 'detruite' || l.statut === 'remboursee'))) {
-        actions += '<span class="fa-vide" aria-hidden="true"></span><span class="fa-vide" aria-hidden="true"></span>';
+        actions += '<span class="fa-case-vide" aria-hidden="true"></span><span class="fa-case-vide" aria-hidden="true"></span>';
       }
-      if (!l.modifiable) { actions += '<span class="fa-vide fa-vide-large" aria-hidden="true"></span>'; }
+      if (!l.modifiable) { actions += '<span class="fa-case-vide" aria-hidden="true"></span>'; }
       if (l.modifiable) {
         actions += '<button class="btn btn-sm" data-act="modifier" data-id="' + esc(l.id) + '">Modifier</button>';
       }
