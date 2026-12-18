@@ -1827,8 +1827,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=481d02b · 2026-12-18 12:05"></script>
-<script src="liseuse-adresse.js?v=481d02b · 2026-12-18 12:05"></script>
+<script src="paiement-stripe.js?v=7182d57 · 2026-12-18 12:11"></script>
+<script src="liseuse-adresse.js?v=7182d57 · 2026-12-18 12:11"></script>
 <script>
 (function () {
   'use strict';
@@ -1836,9 +1836,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     481d02b · 2026-12-18 12:05 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     7182d57 · 2026-12-18 12:11 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = '481d02b · 2026-12-18 12:05';
+  var VERSION_TBL = '7182d57 · 2026-12-18 12:11';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -4816,6 +4816,11 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   }
 
   // Erreur : fenêtre popup avec X rouge, message et OK, à la hauteur du bouton (règle du CLAUDE.md).
+  // Fenêtre « Un instant svp… » pendant un traitement Stripe (demande de Marcel du 18 décembre 2026). Retourne la fonction qui la ferme :
+  // à appeler avant d'afficher un résultat ou une erreur.
+  function faAttente() {
+    return window.TblPaiement && window.TblPaiement.attente ? window.TblPaiement.attente('Un instant svp…') : function () {};
+  }
   function faErreur(message, ancre) {
     var corps = document.createElement('div');
     corps.style.cssText = 'display:flex;gap:12px;align-items:flex-start;font-size:.92rem;line-height:1.5';
@@ -4841,12 +4846,14 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     });
     if (choix !== 'oui') return;
     bouton.disabled = true;
+    var fin = faAttente();
     try {
       var r = await appeler('supprimerFactureAdmin', { transactionId: l.id });
+      fin();
       if (!r || r.ok === false) { faMajRembourser(); await faErreur((r && r.message) || 'La facture n’a pas pu être annulée.', bouton); return; }
       fa.selection = null;
       renderTab('documents');
-    } catch (e) { faMajRembourser(); await faErreur(e.message, bouton); }
+    } catch (e) { fin(); faMajRembourser(); await faErreur(e.message, bouton); }
   }
 
   // Fenêtre de remboursement : détail de la facture, montant modifiable (taxes comprises), Rembourser + montant ou Annuler.
@@ -4936,13 +4943,15 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     var cents = saisie();
     if (cents === null) return;
     bouton.disabled = true;
+    var fin = faAttente();
     try {
       var r = await appeler('rembourserFactureAdmin', surSous ? { transactionId: l.id, sousTotal: cents } : { transactionId: l.id, montant: cents });
+      fin();
       if (!r || r.ok === false) { faMajRembourser(); faErreur((r && r.message) || 'Le remboursement n’a pas pu être fait.', bouton); return; }
       alert('Facture ' + r.numero + ' remboursée : ' + faArgent(r.montant) + (r.noteCredit ? ' (note de crédit ' + r.noteCredit + ')' : '') + '.');
       fa.selection = null;
       renderTab('documents');
-    } catch (e) { faMajRembourser(); faErreur(e.message, bouton); }
+    } catch (e) { fin(); faMajRembourser(); faErreur(e.message, bouton); }
   }
 
   /* ===================== Services (boutons de l'ancien entête) ===================== */
@@ -5295,7 +5304,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       if (m) { erreurForm(m, bouton); return; }
       okForm('');
       $('fa-enregistrer').disabled = true; $('fa-encaisser').disabled = true;
+      var finAttente = faAttente();
       appeler('enregistrerFacture', charge(encaisser)).then(function (r) {
+        finAttente();
         $('fa-enregistrer').disabled = false; $('fa-encaisser').disabled = false;
         if (!r || r.ok === false) { erreurForm((r && r.message) || 'La facture n’a pas pu être enregistrée.', bouton); return; }
         etatF.transactionId = r.transactionId; etatF.numero = r.numero; etatF.statut = 'apayer';
@@ -5306,6 +5317,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
         // Enregistrer / Encaisser : la fenêtre de paiement s'ouvre avec la facture prête.
         faEncaisserAvec(r, bouton);
       }).catch(function (e) {
+        finAttente();
         $('fa-enregistrer').disabled = false; $('fa-encaisser').disabled = false;
         erreurForm(e.message, bouton);
       });
@@ -5322,14 +5334,17 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       }).then(function (choix) {
         if (choix === null) { proposerAnnulation(r, bouton); return; }   // Échap ou clic à côté : la question reste posée
         if (choix === 'non') {
-          appeler('aviserAuteurDeFacture', { transactionId: r.transactionId }).catch(function () {}).then(terminer);
+          var finAvis = faAttente();
+          appeler('aviserAuteurDeFacture', { transactionId: r.transactionId }).catch(function () {}).then(function () { finAvis(); terminer(); });
           return;
         }
+        var finAnnul = faAttente();
         appeler('annulerFactureAPayer', { transactionId: r.transactionId, abandon: true }).then(function (a) {
+          finAnnul();
           if (!a || a.ok === false) { faErreur(((a && a.message) || 'L’annulation n’a pas pu être faite.') + ' La facture reste « À payer » : vous pouvez l’annuler depuis la liste.', bouton); return; }
           if (!a.paye && !a.annulee) { faErreur('Stripe a refusé l’annulation. La facture reste « À payer » : vous pouvez l’annuler depuis la liste.', bouton); return; }
           terminer();   // annulée (ou payée entre-temps : elle apparaît alors dans la liste)
-        }).catch(function (e) { faErreur(e.message, bouton); });
+        }).catch(function (e) { finAnnul(); faErreur(e.message, bouton); });
       });
     }
     // Fenêtre de paiement avec la réponse déjà reçue de l'enregistrement (secret de paiement compris).

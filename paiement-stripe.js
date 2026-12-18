@@ -67,7 +67,17 @@
     '#tbl-paiement .tp-btn:disabled{opacity:.5;cursor:default}' +
     '#tbl-paiement .tp-btn[hidden],#tbl-paiement [hidden]{display:none !important}' +
     '#tbl-paiement a{color:var(--tbl-accent,#e52530)}' +
-    '#tbl-paiement .tp-confirm{border-top:1px solid var(--tbl-line,#34373e);margin-top:12px;padding-top:12px}';
+    '#tbl-paiement .tp-confirm{border-top:1px solid var(--tbl-line,#34373e);margin-top:12px;padding-top:12px}' +
+    // Fenêtre d'attente « Un instant svp… » (18 décembre 2026) : par-dessus les autres fenêtres, sans bouton.
+    '#tbl-attente{position:absolute;inset:0;z-index:310}' +
+    '#tbl-attente .ta-voile{position:fixed;inset:0;background:rgba(0,0,0,.6)}' +
+    '#tbl-attente .ta-boite{position:absolute;left:50%;transform:translateX(-50%);width:min(300px,calc(100% - 24px));' +
+    'background:var(--tbl-paper,#16181c);color:var(--tbl-ink,#f5f5f5);border:1px solid var(--tbl-line,#34373e);' +
+    'border-radius:var(--tbl-radius,14px);box-shadow:0 20px 50px rgba(0,0,0,.6);padding:24px;text-align:center;' +
+    'font-family:var(--tbl-font-body,Arial,Helvetica,sans-serif);box-sizing:border-box}' +
+    '#tbl-attente .ta-roue{width:34px;height:34px;border:4px solid var(--tbl-line,#34373e);border-top-color:var(--tbl-accent,#e52530);' +
+    'border-radius:50%;animation:tp-tour .9s linear infinite;margin:0 auto 12px}' +
+    '#tbl-attente p{margin:0;font-size:1rem;font-weight:700}';
 
   function installerCss() {
     if (document.getElementById('tbl-paiement-css')) { return; }
@@ -164,6 +174,33 @@
       placer(b, o.ancre);
       if (principal) { viser(principal); }
     });
+  }
+
+  // Fenêtre d'attente générique (demande de Marcel du 18 décembre 2026) : une roue animée et « Un instant svp… » pendant un
+  // traitement Stripe un peu long (rembourser, annuler, enregistrer une facture). Elle n'apparaît qu'après 0,3 s, pour ne pas
+  // clignoter sur un traitement rapide. Retourne une fonction qui la ferme (sans danger si elle est appelée plusieurs fois) :
+  // à appeler AVANT d'afficher un résultat ou une erreur.
+  function attente(message) {
+    installerCss();
+    var m = el('div'); m.id = 'tbl-attente';
+    m.appendChild(el('div', 'ta-voile'));
+    var b = el('div', 'ta-boite'); b.setAttribute('role', 'status'); b.setAttribute('aria-live', 'polite');
+    b.appendChild(el('div', 'ta-roue'));
+    b.appendChild(el('p', null, message || 'Un instant svp…'));
+    m.appendChild(b);
+    var fini = false;
+    var minuterie = setTimeout(function () {
+      if (fini) { return; }
+      var ancienne = document.getElementById('tbl-attente'); if (ancienne) { ancienne.remove(); }
+      document.body.appendChild(m);
+      placer(b);
+    }, 300);
+    return function () {
+      if (fini) { return; }
+      fini = true;
+      clearTimeout(minuterie);
+      if (m.parentNode) { m.parentNode.removeChild(m); }
+    };
   }
 
   function ouvrir(o) {
@@ -377,5 +414,5 @@
     return { demarrer: demarrer, fermer: fermer };
   }
 
-  window.TblPaiement = { ouvrir: ouvrir, choisir: choisir, chargerStripe: chargerStripe };
+  window.TblPaiement = { ouvrir: ouvrir, choisir: choisir, attente: attente, chargerStripe: chargerStripe };
 })();
