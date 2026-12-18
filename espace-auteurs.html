@@ -749,7 +749,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--tbl-blue);outline:non
 
 </main>
 
-<script src="paiement-stripe.js?v=c3e0117 · 2026-12-18 11:31"></script>
+<script src="paiement-stripe.js?v=22154fc · 2026-12-18 11:44"></script>
 <script>
 (function () {
 'use strict';
@@ -948,10 +948,10 @@ function surEspace(msg) {
 }
 
 // ===== Version publiée =====
-// c3e0117 · 2026-12-18 11:31 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
+// 22154fc · 2026-12-18 11:44 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
 // et date, heure du Québec). Permet de vérifier que la version en ligne est bien la dernière (et non une copie
 // en cache). Ligne visible pour les administrateurs seulement ; numéro dans la console pour tous.
-var VERSION_TBL = 'c3e0117 · 2026-12-18 11:31';
+var VERSION_TBL = '22154fc · 2026-12-18 11:44';
 // Version publiée : « hash · AAAA-MM-JJ HH:MM ». Administrateur : les deux ; auteur : la date et l'heure seulement
 // (demande de Marcel du 24 octobre 2026).
 function texteVersion(admin) {
@@ -2524,7 +2524,7 @@ function surAllerDocuments(msg) {
 
 /* ---------- Imprimer une facture (bouton « Imprimer la facture » des courriels de facture, 18 décembre 2026) ---------- */
 // Le courriel mène à l'Espace Auteurs avec ?onglet=documents&facture=FAC-…&imprimer=1 : la facture s'affiche sur une
-// feuille et la fenêtre d'impression s'ouvre. Le serveur ne donne la facture qu'à son auteur ou à un administrateur.
+// feuille, et l'auteur clique sur Imprimer quand il le veut (décision de Marcel du 18 décembre 2026 : pas d'impression automatique). Le serveur ne donne la facture qu'à son auteur ou à un administrateur.
 var attenteImpression = null;
 function imprimerFacture(numero) {
   var attente = new Promise(function (resoudre) {
@@ -2605,7 +2605,6 @@ function afficherFactureImprimable(f) {
   voile.appendChild(feuille);
   document.body.appendChild(voile);
   centrerBoite(feuille);
-  setTimeout(function () { window.print(); }, 400); // la fenêtre d'impression s'ouvre d'elle-même ; le bouton Imprimer la rouvre au besoin
 }
 
 function remplirListe(idListe, idVide, docs) {
