@@ -749,7 +749,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--tbl-blue);outline:non
 
 </main>
 
-<script src="paiement-stripe.js?v=7182d57 · 2026-12-18 12:11"></script>
+<script src="paiement-stripe.js?v=4486183 · 2026-12-18 12:34"></script>
 <script>
 (function () {
 'use strict';
@@ -948,10 +948,10 @@ function surEspace(msg) {
 }
 
 // ===== Version publiée =====
-// 7182d57 · 2026-12-18 12:11 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
+// 4486183 · 2026-12-18 12:34 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
 // et date, heure du Québec). Permet de vérifier que la version en ligne est bien la dernière (et non une copie
 // en cache). Ligne visible pour les administrateurs seulement ; numéro dans la console pour tous.
-var VERSION_TBL = '7182d57 · 2026-12-18 12:11';
+var VERSION_TBL = '4486183 · 2026-12-18 12:34';
 // Version publiée : « hash · AAAA-MM-JJ HH:MM ». Administrateur : les deux ; auteur : la date et l'heure seulement
 // (demande de Marcel du 24 octobre 2026).
 function texteVersion(admin) {
@@ -2518,7 +2518,12 @@ function surAllerDocuments(msg) {
   if (msg.imprimer) { imprimerFacture(msg.facture); return; } // bouton « Imprimer la facture » : vue imprimable, sans ouvrir le paiement
   setTimeout(function () {
     var cible = document.querySelector('.lg-icone.encaisser[data-facture="Facture ' + msg.facture + '"]');
-    if (cible) { cible.scrollIntoView({ block: 'center' }); cible.click(); }
+    if (!cible) { return; }
+    // Lien du courriel (18 décembre 2026) : la boîte de paiement s'affiche en haut de la composante, et la page Wix y défile
+    // (un cadre ne peut pas défiler la page lui-même). Une erreur de défilement ne montre jamais d'écran d'erreur.
+    if (window.TblPaiement) { window.TblPaiement.prochaineEnHaut = true; }
+    envoyer({ type: 'remonter' });
+    cible.click();
   }, 400);
 }
 

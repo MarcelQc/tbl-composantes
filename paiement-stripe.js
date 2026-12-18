@@ -122,13 +122,17 @@
   function placer(boite, element) {
     var re = element && element.getBoundingClientRect ? element.getBoundingClientRect() : null;
     var ancre = re && (re.width || re.height) ? re.top + window.scrollY : ancreY;
+    // Ouverture depuis le lien d'un courriel (18 décembre 2026) : le cadre de la composante est très haut et son centre
+    // tombe trop bas ; la boîte se place alors en haut de la composante (la page Wix y défile). Valable pour une seule boîte.
+    var enHaut = !!(window.TblPaiement && window.TblPaiement.prochaineEnHaut);
+    if (enHaut) { window.TblPaiement.prochaineEnHaut = false; }
     function calculer() {
       // Dans la partie visible du cadre de la composante (hauteur fixe, qui défile à l'intérieur) : jamais coupée par le bas.
       var haut = window.scrollY;
       var bas = haut + window.innerHeight;
       var h = boite.offsetHeight;
       // Centrée dans la fenêtre active (règle du 17 décembre 2026), jamais coupée par le haut ni par le bas.
-      var y = haut + (window.innerHeight - h) / 2;
+      var y = enHaut ? haut + 16 : haut + (window.innerHeight - h) / 2;
       y = Math.min(y, bas - h - 12);
       boite.style.top = Math.max(haut + 12, y) + 'px';
     }
