@@ -416,6 +416,42 @@ select:focus,input:focus,textarea:focus{border-color:var(--tbl-blue);outline:non
 .modale .boite,.fenetre,dialog{border-top:4px solid var(--tbl-accent)}
 
 
+
+/* ---------- Vue imprimable d'une facture (bouton « Imprimer la facture » des courriels, 18 décembre 2026) ---------- */
+.imp-voile{position:absolute;left:0;right:0;top:0;z-index:9000;background:rgba(0,0,0,.72);display:none}
+.imp-voile.ouvert{display:block}
+.imp-feuille{position:absolute;left:50%;transform:translateX(-50%);width:min(720px,calc(100% - 24px));background:#fff;color:#111;border-radius:8px;padding:28px 32px;box-shadow:0 12px 40px rgba(0,0,0,.5);font-family:Arial,Helvetica,sans-serif}
+.imp-entete{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #111;padding-bottom:12px}
+.imp-entete h2{margin:0;font-size:24px;color:#b3121b;letter-spacing:.5px}
+.imp-entete .imp-tbl{font-weight:700;font-size:15px}
+.imp-entete .imp-petit{font-size:12px;color:#555}
+.imp-droite{text-align:right;font-size:13px}
+.imp-bloc{margin:16px 0;font-size:13px}
+.imp-bloc .imp-etiquette{font-size:11px;font-weight:700;color:#666;letter-spacing:.5px}
+.imp-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
+.imp-table th{background:#111;color:#fff;text-align:left;padding:7px 8px}
+.imp-table th:last-child,.imp-table td:last-child{text-align:right}
+.imp-table td{padding:7px 8px;border-bottom:1px solid #ddd}
+.imp-table tr.imp-total td{font-weight:700;font-size:15px;border-top:2px solid #111;border-bottom:0}
+.imp-etat{display:inline-block;margin-top:10px;padding:3px 10px;border:2px solid #b3121b;color:#b3121b;font-weight:700;font-size:12px;border-radius:4px;letter-spacing:.5px}
+.imp-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.imp-actions button{font:inherit;font-weight:700;font-size:14px;padding:9px 20px;border-radius:6px;border:2px solid #111;background:#fff;color:#111;cursor:pointer}
+.imp-actions button.imp-principal{background:#b3121b;border-color:#b3121b;color:#fff}
+/* Fenêtre d'erreur : icône X rouge, message et bouton OK, au centre de la fenêtre active (règle du 17 décembre 2026). */
+.imp-erreur-fond{position:absolute;left:0;right:0;top:0;z-index:9100;background:rgba(0,0,0,.55)}
+.imp-erreur-boite{position:absolute;left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 24px));background:#fff;color:#111;border-radius:10px;padding:20px 22px;display:flex;gap:14px;box-shadow:0 12px 40px rgba(0,0,0,.5);font-family:Arial,Helvetica,sans-serif}
+.imp-erreur-icone{flex:0 0 38px;height:38px;border-radius:50%;background:#d62828;color:#fff;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.imp-erreur-texte h3{margin:0 0 6px;font-size:17px}
+.imp-erreur-texte p{margin:0 0 14px;font-size:14px;line-height:1.4}
+.imp-erreur-texte button{font:inherit;font-weight:700;padding:8px 26px;border-radius:6px;border:0;background:#d62828;color:#fff;cursor:pointer}
+@media print{
+  body > *:not(#imp-voile){display:none !important}
+  html,body{background:#fff !important}
+  .imp-voile{position:static;background:none;display:block}
+  .imp-feuille{position:static;transform:none;width:auto;box-shadow:none;padding:0;border-radius:0}
+  .imp-actions{display:none !important}
+  .imp-table th{background:#111 !important;color:#fff !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 </head>
 <body>
@@ -713,7 +749,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--tbl-blue);outline:non
 
 </main>
 
-<script src="paiement-stripe.js?v=212be4c · 2026-12-17 17:17"></script>
+<script src="paiement-stripe.js?v=0623083 · 2026-12-18 10:28"></script>
 <script>
 (function () {
 'use strict';
@@ -807,6 +843,7 @@ function recevoir(msg) {
   else if (msg.type === 'resultatSupprimerCoffret') { surSupprimerCoffret(msg); }
   else if (msg.type === 'resultatEncaisserFacture') { surResultatFacture('encaisserFacture', msg); }
   else if (msg.type === 'resultatStatutFacture') { surResultatFacture('statutFacture', msg); }
+  else if (msg.type === 'resultatFactureImprimable') { if (attenteImpression) { attenteImpression(msg); } }
   else if (msg.type === 'allerDocuments') { surAllerDocuments(msg); }
 }
 
@@ -911,10 +948,10 @@ function surEspace(msg) {
 }
 
 // ===== Version publiée =====
-// 212be4c · 2026-12-17 17:17 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
+// 0623083 · 2026-12-18 10:28 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
 // et date, heure du Québec). Permet de vérifier que la version en ligne est bien la dernière (et non une copie
 // en cache). Ligne visible pour les administrateurs seulement ; numéro dans la console pour tous.
-var VERSION_TBL = '212be4c · 2026-12-17 17:17';
+var VERSION_TBL = '0623083 · 2026-12-18 10:28';
 // Version publiée : « hash · AAAA-MM-JJ HH:MM ». Administrateur : les deux ; auteur : la date et l'heure seulement
 // (demande de Marcel du 24 octobre 2026).
 function texteVersion(admin) {
@@ -2478,10 +2515,97 @@ function encaisserFacture(doc, bouton) {
 function surAllerDocuments(msg) {
   choisirOnglet('documents', false);
   if (!msg.facture) { return; }
+  if (msg.imprimer) { imprimerFacture(msg.facture); return; } // bouton « Imprimer la facture » : vue imprimable, sans ouvrir le paiement
   setTimeout(function () {
     var cible = document.querySelector('.lg-icone.encaisser[data-facture="Facture ' + msg.facture + '"]');
     if (cible) { cible.scrollIntoView({ block: 'center' }); cible.click(); }
   }, 400);
+}
+
+/* ---------- Imprimer une facture (bouton « Imprimer la facture » des courriels de facture, 18 décembre 2026) ---------- */
+// Le courriel mène à l'Espace Auteurs avec ?onglet=documents&facture=FAC-…&imprimer=1 : la facture s'affiche sur une
+// feuille et la fenêtre d'impression s'ouvre. Le serveur ne donne la facture qu'à son auteur ou à un administrateur.
+var attenteImpression = null;
+function imprimerFacture(numero) {
+  var attente = new Promise(function (resoudre) {
+    var minuterie = setTimeout(function () { attenteImpression = null; resoudre(null); }, 20000);
+    attenteImpression = function (msg) { clearTimeout(minuterie); attenteImpression = null; resoudre(msg); };
+  });
+  envoyer({ type: 'factureImprimable', numero: numero });
+  attente.then(function (res) {
+    if (!res || !res.ok) { erreurImpression((res && res.message) || 'La facture n’a pas pu être préparée. Réessayez dans un moment.'); return; }
+    afficherFactureImprimable(res);
+  });
+}
+// Place une boîte au centre de la partie visible du cadre (règle du 17 décembre 2026) et la garde centrée si sa taille change.
+function centrerBoite(boite) {
+  function calculer() {
+    var haut = window.scrollY, h = boite.offsetHeight;
+    var y = haut + (window.innerHeight - h) / 2;
+    boite.style.top = Math.max(haut + 12, y) + 'px';
+  }
+  calculer();
+  if (window.ResizeObserver) { new ResizeObserver(calculer).observe(boite); }
+}
+function erreurImpression(message) {
+  var fond = el('div', 'imp-erreur-fond');
+  fond.setAttribute('role', 'alertdialog'); fond.setAttribute('aria-modal', 'true');
+  fond.style.height = Math.max(document.documentElement.scrollHeight, window.innerHeight) + 'px';
+  var boite = el('div', 'imp-erreur-boite');
+  boite.appendChild(el('div', 'imp-erreur-icone', '✕'));
+  var texte = el('div', 'imp-erreur-texte');
+  texte.appendChild(el('h3', null, 'Impression impossible'));
+  texte.appendChild(el('p', null, message));
+  var ok = el('button', null, 'OK'); ok.type = 'button';
+  function fermer() { document.removeEventListener('keydown', touche); if (fond.parentNode) { fond.parentNode.removeChild(fond); } }
+  function touche(e) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); fermer(); } }
+  ok.addEventListener('click', fermer);
+  document.addEventListener('keydown', touche);
+  texte.appendChild(ok); boite.appendChild(texte); fond.appendChild(boite);
+  document.body.appendChild(fond);
+  centrerBoite(boite);
+  try { ok.focus({ preventScroll: true }); } catch (x) { /* ignore */ }
+}
+function afficherFactureImprimable(f) {
+  var ancien = $('imp-voile'); if (ancien) { ancien.parentNode.removeChild(ancien); }
+  var voile = el('div', 'imp-voile ouvert'); voile.id = 'imp-voile';
+  voile.style.height = Math.max(document.documentElement.scrollHeight, window.innerHeight) + 'px';
+  var feuille = el('div', 'imp-feuille');
+  var entete = el('div', 'imp-entete');
+  var gauche = el('div');
+  gauche.appendChild(el('div', 'imp-tbl', 'Les Éditions TBL'));
+  gauche.appendChild(el('div', 'imp-petit', '9560-7404 Québec inc.'));
+  var droite = el('div', 'imp-droite');
+  droite.appendChild(el('h2', null, 'FACTURE'));
+  droite.appendChild(el('div', null, 'No ' + f.numero));
+  droite.appendChild(el('div', null, 'Date : ' + f.date));
+  if (f.commande) { droite.appendChild(el('div', null, 'Commande no ' + f.commande)); }
+  entete.appendChild(gauche); entete.appendChild(droite);
+  feuille.appendChild(entete);
+  var bloc = el('div', 'imp-bloc');
+  bloc.appendChild(el('div', 'imp-etiquette', 'FACTURÉ À'));
+  bloc.appendChild(el('div', null, f.auteurNom || ''));
+  if (f.titre) { var tl = el('div', null, f.titre); tl.style.marginTop = '6px'; tl.style.fontWeight = '700'; bloc.appendChild(tl); }
+  feuille.appendChild(bloc);
+  var table = el('table', 'imp-table');
+  var tete = el('tr'); tete.appendChild(el('th', null, 'Description')); tete.appendChild(el('th', null, 'Montant')); table.appendChild(tete);
+  function ligne(nom, montant, classe) { var tr = el('tr', classe); tr.appendChild(el('td', null, nom)); tr.appendChild(el('td', null, montant)); table.appendChild(tr); }
+  (f.lignes || []).forEach(function (l) { ligne(l.nom, l.montant); });
+  ligne('TPS (776823379)', f.tps); ligne('TVQ (1233551313)', f.tvq);
+  ligne(f.totalNom || 'Total', f.total, 'imp-total');
+  feuille.appendChild(table);
+  if (f.statut) { feuille.appendChild(el('div', 'imp-etat', (f.statut + (f.essai ? ' (essai)' : '')).toUpperCase())); }
+  var actions = el('div', 'imp-actions');
+  var fermer = el('button', null, 'Fermer'); fermer.type = 'button';
+  var imprimer = el('button', 'imp-principal', 'Imprimer'); imprimer.type = 'button';
+  fermer.addEventListener('click', function () { if (voile.parentNode) { voile.parentNode.removeChild(voile); } });
+  imprimer.addEventListener('click', function () { window.print(); });
+  actions.appendChild(fermer); actions.appendChild(imprimer);
+  feuille.appendChild(actions);
+  voile.appendChild(feuille);
+  document.body.appendChild(voile);
+  centrerBoite(feuille);
+  setTimeout(function () { window.print(); }, 400); // la fenêtre d'impression s'ouvre d'elle-même ; le bouton Imprimer la rouvre au besoin
 }
 
 function remplirListe(idListe, idVide, docs) {
