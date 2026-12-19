@@ -1627,6 +1627,7 @@ select:focus { outline: none; border-color: var(--accent); }
 /* Message d'erreur : icône X rouge, message, bouton OK */
 .fa-err { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }
 .fa-err p { margin: 0; }
+.fa-err-x.fa-err-ok { background: var(--tbl-ok); color: #06210f; }
 .fa-err-x { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--tbl-accent); color: #fff; font-size: 24px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 
 /* Saisie d'une facture */
@@ -1827,8 +1828,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=4486183 · 2026-12-18 12:34"></script>
-<script src="liseuse-adresse.js?v=4486183 · 2026-12-18 12:34"></script>
+<script src="paiement-stripe.js?v=f740248 · 2026-12-19 08:35"></script>
+<script src="liseuse-adresse.js?v=f740248 · 2026-12-19 08:35"></script>
 <script>
 (function () {
   'use strict';
@@ -1836,9 +1837,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     4486183 · 2026-12-18 12:34 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     f740248 · 2026-12-19 08:35 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = '4486183 · 2026-12-18 12:34';
+  var VERSION_TBL = 'f740248 · 2026-12-19 08:35';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -2101,7 +2102,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     return promesse.then(function () {
       if (recharger) recharger();
     }).catch(function (e) {
-      alert(e.message);
+      faErreur(e.message);
     });
   }
 
@@ -4405,7 +4406,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
         if (select.value === select.dataset.colonne) return;
         select.disabled = true;
         appeler('deplacerTache', select.dataset.id, select.value).catch(function (err) {
-          alert(err.message);
+          faErreur(err.message, select);
         }).finally(refreshTachesListe);
       });
     });
@@ -4648,7 +4649,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   // Fenêtre de paiement (paiement-stripe.js) pour une facture à payer. surFin : appelée quand la facture est payée.
   function faEncaisser(transactionId, totalAffiche, bouton, surPaye, surFermetureSansPayer) {
     if (!window.TblPaiement) {
-      alert('Le module de paiement n’a pas pu se charger. Actualisez le tableau de bord et réessayez.');
+      faErreur('Le module de paiement n’a pas pu se charger. Actualisez le tableau de bord et réessayez.', bouton);
       return;
     }
     var fenetre = window.TblPaiement.ouvrir({
@@ -4732,10 +4733,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       var lien = r && r.ok ? (mode === 'voir' ? (r.urlVisualisation || r.url) : r.url) : null;
       if (lien && fenetre) { fenetre.location.href = lien; return; }
       if (fenetre) fenetre.close();
-      alert((r && r.message) || 'Le PDF n’est pas disponible pour le moment.');
+      faErreur((r && r.message) || 'Le PDF n’est pas disponible pour le moment.');
     }).catch(function (e) {
       if (fenetre) fenetre.close();
-      alert(e.message);
+      faErreur(e.message);
     });
   }
 
@@ -4948,7 +4949,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       var r = await appeler('rembourserFactureAdmin', surSous ? { transactionId: l.id, sousTotal: cents } : { transactionId: l.id, montant: cents });
       fin();
       if (!r || r.ok === false) { faMajRembourser(); faErreur((r && r.message) || 'Le remboursement n’a pas pu être fait.', bouton); return; }
-      alert('Facture ' + r.numero + ' remboursée : ' + faArgent(r.montant) + (r.noteCredit ? ' (note de crédit ' + r.noteCredit + ')' : '') + '.');
+      await faAvis('Facture ' + r.numero + ' remboursée : ' + faArgent(r.montant) + (r.noteCredit ? ' (note de crédit ' + r.noteCredit + ')' : '') + '.', bouton, 'Remboursement fait');
       fa.selection = null;
       renderTab('documents');
     } catch (e) { fin(); faMajRembourser(); faErreur(e.message, bouton); }
@@ -5039,6 +5040,17 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   }
 
   /* ----- Vue « Facturation » : saisie d'une facture ----- */
+
+  // Message de réussite : même fenêtre que l'erreur, avec un crochet vert (demande de Marcel du 19 décembre 2026 : plus d'alert() du navigateur,
+  // qui affichait « Une page intégrée à l'adresse … indique »).
+  function faAvis(message, ancre, titre) {
+    if (!window.TblPaiement) { return Promise.resolve('ok'); }
+    var corps = document.createElement('div');
+    corps.className = 'fa-err';
+    corps.innerHTML = '<div class="fa-err-x fa-err-ok" aria-hidden="true">✓</div><p></p>';
+    corps.querySelector('p').textContent = message;
+    return window.TblPaiement.choisir({ titre: titre || 'Terminé', corps: corps, boutons: [{ id: 'ok', libelle: 'OK', principal: true }], ancre: ancre || document.activeElement });
+  }
 
   // Message d'erreur : fenêtre popup avec icône X rouge, message et bouton OK, à la hauteur du bouton cliqué.
   function faErreur(message, ancre) {
