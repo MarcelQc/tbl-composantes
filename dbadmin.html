@@ -1828,8 +1828,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=3eebefb · 2026-12-19 08:41"></script>
-<script src="liseuse-adresse.js?v=3eebefb · 2026-12-19 08:41"></script>
+<script src="paiement-stripe.js?v=f57c2f1 · 2026-12-19 09:16"></script>
+<script src="liseuse-adresse.js?v=f57c2f1 · 2026-12-19 09:16"></script>
 <script>
 (function () {
   'use strict';
@@ -1837,9 +1837,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     3eebefb · 2026-12-19 08:41 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     f57c2f1 · 2026-12-19 09:16 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = '3eebefb · 2026-12-19 08:41';
+  var VERSION_TBL = 'f57c2f1 · 2026-12-19 09:16';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -4899,7 +4899,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       largeur: 440,
       fond: '#2b2f37',   // gris foncé
       boutons: [{ id: 'non', libelle: 'Annuler' }, { id: 'oui', libelle: 'Rembourser ' + faArgent(d.total), principal: true }],
-      ancre: bouton
+      ancre: bouton,
+      alaHauteur: true   // fenêtre haute : au haut du bouton Rembourser, pour ne pas avoir à faire défiler (demande de Marcel du 19 décembre 2026)
     });
     var champ = corps.querySelector('#fa-montant-remb');
     var ok = document.querySelector('#tbl-paiement .tp-btn:not(.tp-sec)');
