@@ -9,6 +9,9 @@
     La vraie vérification de la date et de la connexion se fait dans la liseuse (le serveur décide).
   - Le bouton ouvre la liseuse (liseuse.editionstbl.ca/?livre=<fiche>) dans un nouvel onglet. La liseuse oblige la personne à se
     connecter à Wix avant d'ouvrir le livre. Le serveur décide de la gratuité (Livres.promoDate, backend/promotions.js).
+  - Visiteur non connecté (20 décembre 2026) : la fenêtre offre deux choix, « Se connecter » ou « Continuer sans me connecter ».
+    Le second ouvre la liseuse sur la liste des extraits (?extraits=1), sans compte. Le livre gratuit y est en tête avec son
+    ruban : le toucher mène à la connexion Wix, puis le livre s'ouvre en entier. Lecteurs et admins : fenêtre inchangée.
   - Bannière visible de tous (SEULEMENT_DEV est faux). La gratuité du livre, elle, reste réservée à DEV002 côté serveur
     (CLE_DEV dans backend/promotions.js d'editionstbl) : les autres personnes arrivent dans la liseuse sans le livre gratuit.
     Pour réserver de nouveau la bannière à DEV002 : SEULEMENT_DEV à vrai (essai hors de Wix : ?dev=1).
@@ -31,6 +34,9 @@
     SEULEMENT_DEV: false, // vrai : bannière réservée aux courriels de DEV002 (message « tbl-dev » de la page Wix)
     livreId: '45e35a78-ffe6-48b6-8fe4-f9fd96dfcb5f' // fiche Livres de La chambre numéro 5
   };
+
+  var TEXTE_MEMBRE = 'Pour Noël nous vous offrons un livre complet. Connectez-vous à votre compte pour l’ouvrir.';
+  var TEXTE_VISITEUR = 'Connectez-vous pour lire le livre en entier, ou découvrez d’abord nos extraits.';
 
   function aujourdhui() {
     var t = /[?&]date=(\d{4}-\d{2}-\d{2})/.exec(location.search); // essai : ?date=2027-01-05
@@ -56,8 +62,10 @@
     '.pn-fenetre h1{font-size:1.5rem;margin:18px 0 4px;color:#fff}.pn-sous{color:#cfeee0;font-size:.92rem;margin:0 0 14px}.pn-texte{font-size:1rem;line-height:1.5;margin:0 0 6px}.pn-fin{color:#ffe08a;font-size:.88rem;margin:10px 0 18px}.pn-petit{color:#cfeee0;font-size:.78rem;margin:14px 0 0}' +
     '.pn-fenetre .pn-ouvrir{display:inline-block;background:#e52530;color:#fff;font:700 16px Arial,Helvetica,sans-serif;border-radius:9px;padding:13px 22px;text-decoration:none}' +
     '.pn-fenetre .pn-ouvrir:hover{filter:brightness(1.12)}' +
-    '.pn-fenetre .pn-connexion{display:block;width:100%;max-width:300px;margin:0 auto 10px;box-sizing:border-box;background:#fff;color:#0f4a3a;font:700 16px Arial,Helvetica,sans-serif;border:0;border-radius:9px;padding:13px 22px;cursor:pointer}' +
-    '.pn-fenetre .pn-connexion:hover{filter:brightness(.94)}' +
+    '.pn-fenetre [hidden]{display:none!important}' +
+    '.pn-fenetre .pn-connexion,.pn-fenetre .pn-visiteur{display:block;width:100%;max-width:300px;margin:0 auto 10px;box-sizing:border-box;background:#fff;color:#0f4a3a;font:700 16px Arial,Helvetica,sans-serif;border:0;border-radius:9px;padding:13px 22px;cursor:pointer}' +
+    '.pn-fenetre .pn-visiteur{text-decoration:none;text-align:center}' +
+    '.pn-fenetre .pn-connexion:hover,.pn-fenetre .pn-visiteur:hover{filter:brightness(.94)}' +
     '.pn-fenetre .pn-connexion[disabled]{background:rgba(255,255,255,.25);color:#e8fff4;cursor:default;filter:none}' +
     '.pn-fenetre .pn-ouvrir.pn-off{opacity:.4;pointer-events:none;cursor:default;filter:grayscale(.4)}';
   document.head.appendChild(css);
@@ -98,15 +106,29 @@
   // connectée. La page Wix dit l'état ({ type: 'tbl-promo:membre', connecte }) et ouvre la fenêtre de connexion de Wix quand la
   // boîte envoie { type: 'tbl-promo:connexion' } ; la fenêtre de la promotion reste ouverte pendant ce temps. Sans réponse de
   // la page (état inconnu), le bouton « Ouvrir la liseuse » reste accessible et la liseuse demande elle-même la connexion.
+  // Visiteur (la page répond « pas connecté ») : deux choix, « Se connecter » ou « Continuer sans me connecter ». Le second ouvre
+  // la liseuse sur la liste des extraits (sans compte) ; le livre gratuit y est en tête et sa lecture complète passe par la connexion.
+  // « Ouvrir la liseuse » est alors remplacé par ce choix.
   var connexion = el('button', 'pn-connexion', 'Se connecter');
   connexion.type = 'button';
   connexion.hidden = true;
+  var visiteur = el('a', 'pn-visiteur', 'Continuer sans me connecter');
+  visiteur.href = window.TBLLiseuse
+    ? TBLLiseuse.adresse({ dev: false, extraits: true, retour: 'https://www.editionstbl.ca/' })
+    : 'https://liseuse.editionstbl.ca/?extraits=1';
+  visiteur.target = '_blank'; visiteur.rel = 'noopener';
+  visiteur.hidden = true;
+  var texte = el('p', 'pn-texte', TEXTE_MEMBRE);
   function etatMembre(connecte) {
+    var visite = connecte === false;
+    connexion.hidden = connecte === null || connecte === undefined;
+    visiteur.hidden = !visite;
+    lien.hidden = visite;
+    texte.textContent = visite ? TEXTE_VISITEUR : TEXTE_MEMBRE;
     if (connecte === null || connecte === undefined) {
-      connexion.hidden = true; lien.classList.remove('pn-off'); lien.removeAttribute('aria-disabled'); lien.tabIndex = 0;
+      lien.classList.remove('pn-off'); lien.removeAttribute('aria-disabled'); lien.tabIndex = 0;
       return;
     }
-    connexion.hidden = false;
     connexion.disabled = !!connecte;
     connexion.textContent = connecte ? '✓ Connecté' : 'Se connecter';
     lien.classList.toggle('pn-off', !connecte);
@@ -191,9 +213,10 @@
   var titre = el('h1', '', 'Un livre offert pour Noël');
   fen.appendChild(x); fen.appendChild(gh); fen.appendChild(couv); fen.appendChild(titre);
   fen.appendChild(el('p', 'pn-sous', PROMO.titre + ', de ' + PROMO.auteur));
-  fen.appendChild(el('p', 'pn-texte', 'Pour Noël nous vous offrons un livre complet. Connectez-vous à votre compte pour l’ouvrir.'));
+  fen.appendChild(texte);
   fen.appendChild(el('p', 'pn-fin', 'Offert jusqu’au ' + finFr + '.'));
   fen.appendChild(connexion);
+  fen.appendChild(visiteur);
   fen.appendChild(lien);
   voile.appendChild(fen);
 
@@ -222,6 +245,7 @@
   x.addEventListener('click', fermer);
   // « Ouvrir la liseuse » : la liseuse s'ouvre dans un nouvel onglet et la fenêtre se ferme
   lien.addEventListener('click', function () { setTimeout(fermer, 0); });
+  visiteur.addEventListener('click', function () { setTimeout(fermer, 0); });
   voile.addEventListener('click', function (e) { if (e.target === voile) { fermer(); } });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { fermer(); } });
   if (window.ResizeObserver) { new ResizeObserver(function () { if (voile.classList.contains('ouvert')) { placer(); } }).observe(fen); }
