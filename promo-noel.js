@@ -114,8 +114,8 @@
   connexion.hidden = true;
   var visiteur = el('a', 'pn-visiteur', 'Continuer sans me connecter');
   visiteur.href = window.TBLLiseuse
-    ? TBLLiseuse.adresse({ dev: false, extraits: true, retour: 'https://www.editionstbl.ca/' })
-    : 'https://liseuse.editionstbl.ca/?extraits=1';
+    ? TBLLiseuse.adresse({ dev: false, livre: PROMO.livreId, visiteur: true, retour: 'https://www.editionstbl.ca/' })
+    : 'https://liseuse.editionstbl.ca/?livre=' + PROMO.livreId + '&visiteur=1';
   visiteur.target = '_blank'; visiteur.rel = 'noopener';
   visiteur.hidden = true;
   var texte = el('p', 'pn-texte', TEXTE_MEMBRE);

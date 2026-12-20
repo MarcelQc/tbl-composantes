@@ -39,6 +39,7 @@
     ajouter(p, 'livre', o.livre);
     ajouter(p, 'extrait', o.extrait);
     ajouter(p, 'extraits', o.extraits);
+    ajouter(p, 'visiteur', o.visiteur); // livre gratuit de la promotion, lu en entier sans compte (visiteur=1)
     ajouter(p, 'partnerid', o.partnerid);
     ajouter(p, 'retour', o.retour);
     ajouter(p, 'decor', o.decor);
