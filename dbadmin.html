@@ -1527,8 +1527,8 @@ select:focus { outline: none; border-color: var(--accent); }
 .fa-grille td.fa-num { color: var(--tbl-ok); font-weight: 700; }
 .fa-act { white-space: nowrap; text-align: right; }
 .fa-act .btn, .fa-act .fa-icone { margin-left: 6px; }
-/* Cases vides : les boutons restent alignés d'une ligne à l'autre ($, Visualiser, Télécharger, Modifier). */
-.fa-actions-grille { display: grid; grid-template-columns: 36px 36px 36px 84px; gap: 6px; justify-content: end; align-items: center; }
+/* Cases vides : les icônes restent alignées d'une ligne à l'autre ($, Visualiser, Télécharger, Modifier). Toutes en icônes (20 décembre 2026). */
+.fa-actions-grille { display: grid; grid-template-columns: repeat(4, 36px); gap: 6px; justify-content: end; align-items: center; }
 .fa-actions-grille > * { margin-left: 0 !important; }
 .fa-actions-grille .btn { width: 100%; box-sizing: border-box; padding-left: 0; padding-right: 0; text-align: center; }
 .fa-case-vide { display: block; width: 36px; height: 36px; }
@@ -1771,8 +1771,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=e9ff7b0 · 2026-12-20 09:13"></script>
-<script src="liseuse-adresse.js?v=e9ff7b0 · 2026-12-20 09:13"></script>
+<script src="paiement-stripe.js?v=c054972 · 2026-12-20 18:43"></script>
+<script src="liseuse-adresse.js?v=c054972 · 2026-12-20 18:43"></script>
 <script>
 (function () {
   'use strict';
@@ -1780,9 +1780,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     e9ff7b0 · 2026-12-20 09:13 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     c054972 · 2026-12-20 18:43 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = 'e9ff7b0 · 2026-12-20 09:13';
+  var VERSION_TBL = 'c054972 · 2026-12-20 18:43';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -4557,7 +4557,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       }
       if (!l.modifiable) { actions += '<span class="fa-case-vide" aria-hidden="true"></span>'; }
       if (l.modifiable) {
-        actions += '<button class="btn btn-sm" data-act="modifier" data-id="' + esc(l.id) + '">Modifier</button>';
+        actions += '<button class="fa-icone" data-act="modifier" data-id="' + esc(l.id) + '" title="Modifier la facture" aria-label="Modifier ' + esc(l.numero) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>';
       }
       return '<tr data-id="' + esc(l.id) + '" class="fa-ligne' + (l.id === fa.selection ? ' fa-choisie' : '') + '">' +
         '<td><strong>' + esc(l.numero) + '</strong>' + (l.essai ? ' <span class="fa-badge fa-essai">Essai</span>' : '') + (l.description ? '<div class="fa-aide">' + esc(l.description) + '</div>' : '') + '</td>' +
