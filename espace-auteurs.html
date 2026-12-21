@@ -391,7 +391,9 @@ textarea{min-height:96px;resize:vertical}
 .st-badge.apayer{background:var(--tbl-orange);color:#2b1c00;border-color:var(--tbl-orange)}
 .st-badge.paye{background:var(--tbl-ok);color:#06210f;border-color:var(--tbl-ok)}
 .st-badge.rembourse{background:transparent;color:var(--tbl-blue);border-color:var(--tbl-blue)}
+.st-badge.a-signer{background:var(--tbl-orange);color:#2b1c00;border-color:var(--tbl-orange)}
 .st-badge.annulee{background:transparent;color:var(--tbl-accent,#e52530);border-color:var(--tbl-accent,#e52530)}
+.zone-docs .c-titre .st-badge{margin-top:3px}
 .zone-docs .t-st-date{margin-top:2px;font-size:.78rem;color:var(--muted)}
 /* Trois icônes d'action ($, consulter, télécharger) : la colonne Actions s'élargit (104 px pour deux icônes avant). */
 .zone-docs .c-action{width:152px}
@@ -749,7 +751,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--tbl-blue);outline:non
 
 </main>
 
-<script src="paiement-stripe.js?v=c054972 · 2026-12-20 18:43"></script>
+<script src="paiement-stripe.js?v=2451dd2 · 2026-12-21 07:08"></script>
 <script>
 (function () {
 'use strict';
@@ -844,6 +846,7 @@ function recevoir(msg) {
   else if (msg.type === 'resultatEncaisserFacture') { surResultatFacture('encaisserFacture', msg); }
   else if (msg.type === 'resultatStatutFacture') { surResultatFacture('statutFacture', msg); }
   else if (msg.type === 'resultatFactureImprimable') { if (attenteImpression) { attenteImpression(msg); } }
+  else if (msg.type === 'resultatLireEtSigner') { surResultatLireEtSigner(msg); }
   else if (msg.type === 'allerDocuments') { surAllerDocuments(msg); }
 }
 
@@ -899,7 +902,11 @@ function demonstration() {
     ],
     coffrets: [], offreCoffret: { offerte: false },
     documents: {
-      generaux: [{ titre: 'Guide de l’auteur', type: 'Guide', date: jour(40), url: null, urlVisualisation: null }],
+      generaux: [
+        { titre: 'Guide de l’auteur', type: 'Guide', date: jour(40), url: null, urlVisualisation: null },
+        { titre: 'Entente de diffusion 2027 (À signer)', type: 'Document', date: jour(2), url: null, urlVisualisation: null, cle: 'demo-entente', signature: 'a_signer' },
+        { titre: 'Contrat signé Charte des auteurs (Signé)', type: 'Contrat signé', date: jour(5), url: null, urlVisualisation: null, cle: 'demo-charte:demo-1', signature: 'signe', signeLe: jour(5) }
+      ],
       auteur: [
         { titre: 'Facture FAC-20261125002', type: 'Facture', date: jour(3), url: null, urlVisualisation: null, auteurNom: 'Marcel Turgeon', montant: '247,48 $', paiement: 'apayer', essai: true, commentaire: 'Test sans encaissement' },
         { titre: 'Facture FAC-20261120001', type: 'Facture', date: jour(8), url: null, urlVisualisation: null, auteurNom: 'Marcel Turgeon', montant: '149,47 $', paiement: 'paye' },
@@ -948,10 +955,10 @@ function surEspace(msg) {
 }
 
 // ===== Version publiée =====
-// c054972 · 2026-12-20 18:43 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
+// 2451dd2 · 2026-12-21 07:08 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
 // et date, heure du Québec). Permet de vérifier que la version en ligne est bien la dernière (et non une copie
 // en cache). Ligne visible pour les administrateurs seulement ; numéro dans la console pour tous.
-var VERSION_TBL = 'c054972 · 2026-12-20 18:43';
+var VERSION_TBL = '2451dd2 · 2026-12-21 07:08';
 // Version publiée : « hash · AAAA-MM-JJ HH:MM ». Administrateur : les deux ; auteur : la date et l'heure seulement
 // (demande de Marcel du 24 octobre 2026).
 function texteVersion(admin) {
@@ -2424,6 +2431,8 @@ function creerLigneDoc(doc, avecMontant) {
   var titre = el('div', 't-titre', doc.titre); titre.title = doc.titre; celTitre.appendChild(titre);
   if (doc.essai) { titre.appendChild(el('span', 'badge-essai', 'Essai')); }
   if (doc.commentaire) { var comm = el('div', 't-comm', doc.commentaire); comm.title = doc.commentaire; celTitre.appendChild(comm); }
+  if (doc.signature === 'a_signer') { celTitre.appendChild(el('div', null)).appendChild(el('span', 'st-badge a-signer', 'À signer')); }
+  if (doc.signature === 'signe') { celTitre.appendChild(el('div', 't-st-date', doc.signeLe ? 'Signé le ' + dateCourte(doc.signeLe.slice(0, 10)) : 'Signé')); }
   if (avecMontant) { cellule('c-auteur', doc.auteurNom); }
   cellule('c-type', doc.type);
   cellule('c-date', doc.date ? dateCourte(doc.date) : '');
@@ -2444,11 +2453,53 @@ function creerLigneDoc(doc, avecMontant) {
   var url = urlSure(doc.url);
   var urlVue = urlSure(doc.urlVisualisation); // fournie seulement pour les PDF
   if (doc.paiement && doc.paiement !== 'annulee' && doc.paiement !== 'rembourse') { action.appendChild(boutonEncaisser(doc)); } // facture : à payer (blanc) ou payée (noir)
+  if (doc.signature === 'a_signer' && doc.cle) { action.appendChild(boutonLireEtSigner(doc)); }
   if (urlVue) { action.appendChild(iconeDoc('visualiser', urlVue, doc.titre, !!url)); }
   action.appendChild(iconeDoc('telecharger', url, doc.titre, false));
   celluleAction.appendChild(action);
   tr.appendChild(celluleAction);
   return tr;
+}
+/* ---------- Lire et signer (documents à signer, 20 décembre 2026) ---------- */
+// Le clic envoie { type: 'lireEtSigner', cle } à la page Wix. Sur « ok », c'est la page Wix qui ouvre l'adresse de
+// signature (la composante ne navigue pas). Le bouton reste désactivé pendant l'attente : un double clic ne
+// fait qu'une demande. Erreur, refus ou délai dépassé : fenêtre d'erreur, bouton réactivé.
+var attentesSignature = {};
+function boutonLireEtSigner(doc) {
+  var b = el('button', 'btn petit lire-signer', 'Lire et signer');
+  b.type = 'button';
+  b.setAttribute('aria-label', 'Lire et signer : ' + doc.titre);
+  b.addEventListener('click', function () { lireEtSigner(doc, b); });
+  return b;
+}
+function lireEtSigner(doc, bouton) {
+  if (attentesSignature[doc.cle]) { return; }
+  bouton.disabled = true;
+  var fini = false;
+  function terminer(res) {
+    if (fini) { return; }
+    fini = true; clearTimeout(minuterie); delete attentesSignature[doc.cle];
+    if (res && res.statut === 'ok') {
+      // La page Wix ouvre la signature dans le même onglet : le bouton attend le changement de page, sans erreur.
+      bouton.textContent = 'Ouverture…';
+      setTimeout(function () { bouton.textContent = 'Lire et signer'; bouton.disabled = false; }, 8000);
+      return;
+    }
+    bouton.disabled = false;
+    var defaut = res && res.statut === 'refuse'
+      ? 'Ce document n’est pas disponible pour la signature avec votre compte. Écrivez-nous si vous pensez que c’est une erreur.'
+      : 'Nous n’avons pas pu ouvrir le document à signer. Réessayez dans un moment.';
+    afficherErreur('Signature impossible', (res && res.message) || defaut);
+  }
+  var minuterie = setTimeout(function () { terminer(null); }, 20000);
+  attentesSignature[doc.cle] = terminer;
+  tracer('document', { detail: 'lire-et-signer' });
+  envoyer({ type: 'lireEtSigner', cle: doc.cle });
+}
+function surResultatLireEtSigner(msg) {
+  var cles = Object.keys(attentesSignature);
+  if (msg.cle && attentesSignature[msg.cle]) { attentesSignature[msg.cle](msg); }
+  else if (cles.length) { attentesSignature[cles[0]](msg); } // la réponse de Wix ne porte pas la clé : la plus ancienne demande d'abord
 }
 /* ---------- Encaisser une facture à payer (icône $, 28 novembre 2026) ---------- */
 // Facture saisie par l'administrateur (ADM, bouton Facturation) : elle attend son paiement dans l'onglet Documents,
@@ -2552,14 +2603,16 @@ function centrerBoite(boite) {
   calculer();
   if (window.ResizeObserver) { new ResizeObserver(calculer).observe(boite); }
 }
-function erreurImpression(message) {
+function erreurImpression(message) { afficherErreur('Impression impossible', message); }
+// Fenêtre d'erreur : X rouge, message et OK, au centre de la partie visible du cadre.
+function afficherErreur(titre, message) {
   var fond = el('div', 'imp-erreur-fond');
   fond.setAttribute('role', 'alertdialog'); fond.setAttribute('aria-modal', 'true');
   fond.style.height = Math.max(document.documentElement.scrollHeight, window.innerHeight) + 'px';
   var boite = el('div', 'imp-erreur-boite');
   boite.appendChild(el('div', 'imp-erreur-icone', '✕'));
   var texte = el('div', 'imp-erreur-texte');
-  texte.appendChild(el('h3', null, 'Impression impossible'));
+  texte.appendChild(el('h3', null, titre));
   texte.appendChild(el('p', null, message));
   var ok = el('button', null, 'OK'); ok.type = 'button';
   function fermer() { document.removeEventListener('keydown', touche); if (fond.parentNode) { fond.parentNode.removeChild(fond); } }
