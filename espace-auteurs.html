@@ -392,6 +392,7 @@ textarea{min-height:96px;resize:vertical}
 .st-badge.paye{background:var(--tbl-ok);color:#06210f;border-color:var(--tbl-ok)}
 .st-badge.rembourse{background:transparent;color:var(--tbl-blue);border-color:var(--tbl-blue)}
 .st-badge.a-signer{background:var(--tbl-orange);color:#2b1c00;border-color:var(--tbl-orange)}
+.st-badge.signe{background:var(--tbl-ok);color:#06210f;border-color:var(--tbl-ok)}
 .st-badge.annulee{background:transparent;color:var(--tbl-accent,#e52530);border-color:var(--tbl-accent,#e52530)}
 .zone-docs .c-titre .st-badge{margin-top:3px}
 .zone-docs .t-st-date{margin-top:2px;font-size:.78rem;color:var(--muted)}
@@ -752,7 +753,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--tbl-blue);outline:non
 
 </main>
 
-<script src="paiement-stripe.js?v=3532ee4 · 2026-12-23 12:08"></script>
+<script src="paiement-stripe.js?v=7661b75 · 2026-12-23 13:55"></script>
 <script>
 (function () {
 'use strict';
@@ -956,10 +957,10 @@ function surEspace(msg) {
 }
 
 // ===== Version publiée =====
-// 3532ee4 · 2026-12-23 12:08 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
+// 7661b75 · 2026-12-23 13:55 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
 // et date, heure du Québec). Permet de vérifier que la version en ligne est bien la dernière (et non une copie
 // en cache). Ligne visible pour les administrateurs seulement ; numéro dans la console pour tous.
-var VERSION_TBL = '3532ee4 · 2026-12-23 12:08';
+var VERSION_TBL = '7661b75 · 2026-12-23 13:55';
 // Version publiée : « hash · AAAA-MM-JJ HH:MM ». Administrateur : les deux ; auteur : la date et l'heure seulement
 // (demande de Marcel du 24 octobre 2026).
 function texteVersion(admin) {
@@ -2445,6 +2446,12 @@ function creerLigneDoc(doc, avecMontant) {
       var rb = doc.remboursement || {};
       if (doc.paiement === 'annulee' && doc.annulation && doc.annulation.date) { celStatut.appendChild(el('div', 't-st-date', 'le ' + dateCourte(doc.annulation.date))); }
       if (doc.paiement === 'rembourse' && rb.date) { celStatut.appendChild(el('div', 't-st-date', 'le ' + dateCourte(rb.date) + (rb.montant ? ' : ' + rb.montant : ''))); }
+    } else if (doc.signature === 'signe') {
+      // Contrat signé (23 décembre 2026) : le statut le dit, avec la date de la signature.
+      celStatut.appendChild(el('span', 'st-badge signe', 'Signé'));
+      if (doc.signeLe) { celStatut.appendChild(el('div', 't-st-date', 'le ' + dateCourte(doc.signeLe.slice(0, 10)))); }
+    } else if (doc.signature === 'a_signer') {
+      celStatut.appendChild(el('span', 'st-badge a-signer', 'À signer'));
     }
     tr.appendChild(celStatut);
   }
