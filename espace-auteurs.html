@@ -626,6 +626,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--tbl-blue);outline:non
               <select id="filtre-auteur" aria-label="Filtrer par auteur" hidden></select>
               <select id="filtre-type-auteur" aria-label="Filtrer par type"></select>
               <select id="filtre-annee-auteur" aria-label="Filtrer par année"></select>
+              <button type="button" class="btn sec mini" id="actualiser-docs" title="Recharger vos documents, par exemple après une signature">Actualiser</button>
             </div>
           </div>
           <div class="zone-fixe zone-docs" id="zone-docs-auteur" role="region" aria-labelledby="titre-docs-auteur" tabindex="0">
@@ -751,7 +752,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--tbl-blue);outline:non
 
 </main>
 
-<script src="paiement-stripe.js?v=7e06938 · 2026-12-23 08:28"></script>
+<script src="paiement-stripe.js?v=3532ee4 · 2026-12-23 12:08"></script>
 <script>
 (function () {
 'use strict';
@@ -955,10 +956,10 @@ function surEspace(msg) {
 }
 
 // ===== Version publiée =====
-// 7e06938 · 2026-12-23 08:28 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
+// 3532ee4 · 2026-12-23 12:08 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
 // et date, heure du Québec). Permet de vérifier que la version en ligne est bien la dernière (et non une copie
 // en cache). Ligne visible pour les administrateurs seulement ; numéro dans la console pour tous.
-var VERSION_TBL = '7e06938 · 2026-12-23 08:28';
+var VERSION_TBL = '3532ee4 · 2026-12-23 12:08';
 // Version publiée : « hash · AAAA-MM-JJ HH:MM ». Administrateur : les deux ; auteur : la date et l'heure seulement
 // (demande de Marcel du 24 octobre 2026).
 function texteVersion(admin) {
@@ -2687,7 +2688,24 @@ function construireFiltres(cle, docs) {
   remplirFiltre($('filtre-type-' + cle), 'Tous les types', types);
   remplirFiltre($('filtre-annee-' + cle), 'Toutes les années', annees);
 }
+// Bouton « Actualiser » des Documents de l'auteur (23 décembre 2026) : redemande les données à la page Wix, par exemple
+// quand la copie signée d'un contrat arrive quelques secondes après le retour de la page de signature.
+var actualisationDocs = null;
+function actualiserDocuments() {
+  var b = $('actualiser-docs');
+  if (actualisationDocs) { return; }
+  b.disabled = true; b.textContent = 'Actualisation…';
+  actualisationDocs = setTimeout(finActualisationDocs, 10000);
+  tracer('document', { detail: 'actualiser' });
+  envoyer({ type: 'pret' });
+}
+function finActualisationDocs() {
+  if (!actualisationDocs) { return; }
+  clearTimeout(actualisationDocs); actualisationDocs = null;
+  var b = $('actualiser-docs'); b.disabled = false; b.textContent = 'Actualiser';
+}
 function rendreDocuments() {
+  finActualisationDocs();
   var docs = etat.donnees.documents;
   construireFiltres('generaux', docs.generaux);
   var auteurs = [];
@@ -2724,6 +2742,7 @@ $('filtre-annee-generaux').addEventListener('change', appliquerTousLesFiltres);
 $('filtre-auteur').addEventListener('change', appliquerTousLesFiltres);
 $('filtre-type-auteur').addEventListener('change', appliquerTousLesFiltres);
 $('filtre-annee-auteur').addEventListener('change', appliquerTousLesFiltres);
+$('actualiser-docs').addEventListener('click', actualiserDocuments);
 
 $('btn-reessayer').addEventListener('click', demarrer);
 $('filtre-livres').addEventListener('change', rendreLivres);
