@@ -370,7 +370,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--tbl-blue);outline:non
 
 </main>
 
-<script src="liseuse-adresse.js?v=2e2863e · 2026-12-25 08:58"></script>
+<script src="liseuse-adresse.js?v=b2da0af · 2026-12-25 09:30"></script>
 <script>
 (function () {
 'use strict';
@@ -502,9 +502,9 @@ function surEspace(msg) {
 function estAdmin() { return !!(etat.donnees && etat.donnees.membre && etat.donnees.membre.role === 'admin'); }
 
 // ===== Version publiée =====
-// 2e2863e · 2026-12-25 08:58 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
+// b2da0af · 2026-12-25 09:30 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit
 // et date, heure du Québec). Administrateur : le numéro et la date ; autres membres : la date seulement.
-var VERSION_TBL = '2e2863e · 2026-12-25 08:58';
+var VERSION_TBL = 'b2da0af · 2026-12-25 09:30';
 function texteVersion(admin) {
   // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
   if (VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0) { return 'Version locale (non publiée)'; }
@@ -1192,9 +1192,8 @@ function livresEnOrdre(liste) {
   function rang(l) { return l.flagAudio === true ? 0 : (l.gratuit ? 1 : 2); }
   return [0, 1, 2].reduce(function (r, n) { return r.concat(liste.filter(function (l) { return rang(l) === n; })); }, []);
 }
-// Logo Audio : seulement pour les membres de la liseuse DEV (DEV002), tant que la liseuse PROD n'a pas l'écoute.
-// Passage en PROD de l'audio : retirer « && !liseuseProd() ».
-function logoAudioVisible(l) { return l.flagAudio === true && !liseuseProd(); }
+// Logo Audio : visible de tous les lecteurs depuis le passage de l'écoute en PROD (25 décembre 2026).
+function logoAudioVisible(l) { return l.flagAudio === true; }
 function carteLivre(l) {
   var carte = el('article', 'livre');
   carte.setAttribute('data-id', l.id);
