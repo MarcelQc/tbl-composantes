@@ -40,7 +40,7 @@
     ajouter(p, 'extrait', o.extrait);
     ajouter(p, 'extraits', o.extraits);
     ajouter(p, 'visiteur', o.visiteur); // livre gratuit de la promotion, lu en entier sans compte (visiteur=1)
-    ajouter(p, 'partnerid', o.partnerid);
+    if (!dev) { ajouter(p, 'partnerid', o.partnerid); } // DEV : aucun PartnerID (demande de Marcel du 25 décembre 2026)
     ajouter(p, 'retour', o.retour);
     ajouter(p, 'decor', o.decor);
     ajouter(p, 'trace', o.trace);
