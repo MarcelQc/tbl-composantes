@@ -1759,7 +1759,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
     <button class="tab-btn" data-tab="taches">Tâches</button>
     <button class="tab-btn" data-tab="partner-id">PartnerID</button>
     <button class="tab-btn" data-tab="publicite">Publicité</button>
-    <button class="tab-btn" data-tab="documents">Documents</button>
+    <button class="tab-btn" data-tab="documents">Documents <span class="com-pastille" id="nb-documents-signes" hidden>0</span></button>
     <button class="tab-btn" data-tab="services">Services</button>
 </nav>
 
@@ -1772,8 +1772,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   <span>Tableau de bord en ligne. Accès réservé aux administrateurs des Éditions TBL.</span>
 </footer>
 
-<script src="paiement-stripe.js?v=e57edd6 · 2026-12-27 13:03"></script>
-<script src="liseuse-adresse.js?v=e57edd6 · 2026-12-27 13:03"></script>
+<script src="paiement-stripe.js?v=159eaf6 · 2026-12-27 15:20"></script>
+<script src="liseuse-adresse.js?v=159eaf6 · 2026-12-27 15:20"></script>
 <script>
 (function () {
   'use strict';
@@ -1781,9 +1781,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
   /* ===================== Pont avec la page Velo ===================== */
 
   /* ----- Version publiée -----
-     e57edd6 · 2026-12-27 13:03 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
+     159eaf6 · 2026-12-27 15:20 est remplacé à la publication par l'Action GitHub publier-composantes (numéro du commit et date, heure du
      Québec) : on vérifie ainsi que la version en ligne est bien la dernière et non une copie en cache. */
-  var VERSION_TBL = 'e57edd6 · 2026-12-27 13:03';
+  var VERSION_TBL = '159eaf6 · 2026-12-27 15:20';
   function texteVersion() {
     // Le repère est coupé en deux ici pour que l'Action ne le remplace pas dans ce test.
     return VERSION_TBL.indexOf('__TBL_' + 'VERSION__') === 0 ? 'Version locale (non publiée)' : 'Version ' + VERSION_TBL;
@@ -2088,7 +2088,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       else if (tab === 'rencontres') await initRencontres();
       else if (tab === 'partner-id') await initPartnerId();
       else if (tab === 'publicite') await initPublicite();
-      else if (tab === 'documents') await initDocuments();
+      else if (tab === 'documents') { await initDocuments(); aprMajPastilleDocuments(); }
       else if (tab === 'services') initServices();
       else await initTaches();
     } catch (e) {
@@ -2441,17 +2441,35 @@ input:focus, select:focus, textarea:focus { border-color: var(--tbl-blue); outli
       }
       apr.liste = r.approbations || [];
       aprMajPastille();
+      aprMajPastilleDocuments();
       if (apr.overlay && !apr.overlay.hidden) { aprRendre(); }
     }).catch(function (e) {
       aprStatut('err', 'Les approbations n’ont pas pu être chargées : ' + e.message);
     });
   }
   function aprMajPastille() {
-    var n = (apr.liste || []).filter(function (a) { return a.statut === 'Nouveau'; }).length;
+    // Les documents signés (module DOC) se comptent sur l'onglet Documents, pas sur le bouton Approbations.
+    var n = (apr.liste || []).filter(function (a) { return a.statut === 'Nouveau' && a.module !== 'DOC'; }).length;
     var p = document.getElementById('nb-approbations');
     p.textContent = n > 99 ? '99+' : String(n);
     p.hidden = n === 0;
     document.getElementById('btn-approbations').setAttribute('aria-label', 'Approbations' + (n ? ', ' + n + (n > 1 ? ' nouvelles' : ' nouvelle') : ''));
+  }
+  // Pastille de l'onglet Documents : documents signés par un auteur, pas encore vus. Ouvrir l'onglet les ferme.
+  function aprDocsNouveaux() {
+    return (apr.liste || []).filter(function (a) { return a.statut === 'Nouveau' && a.module === 'DOC'; }).length;
+  }
+  function aprMajPastilleDocuments() {
+    var n = aprDocsNouveaux();
+    var p = document.getElementById('nb-documents-signes');
+    if (currentTab() === 'documents' && etat.admin && n > 0) { aprDocumentsVus(); n = 0; }
+    p.textContent = n > 99 ? '99+' : String(n);
+    p.hidden = n === 0;
+  }
+  function aprDocumentsVus() {
+    (apr.liste || []).forEach(function (a) { if (a.statut === 'Nouveau' && a.module === 'DOC') { a.statut = 'Fermé'; a.dateStatut = new Date().toISOString(); } });
+    aprMajPastille();
+    appeler('fermerApprobationsDocuments').then(function () { envoyerAuParent({ action: 'rafraichirEntete' }); }).catch(function () { aprCharger(); });
   }
   function aprStatut(classe, texte) {
     if (!apr.overlay) return;
